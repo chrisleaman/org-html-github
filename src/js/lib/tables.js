@@ -37,6 +37,15 @@ export function bodyRows(table) {
 }
 
 /**
+ * Text as the table features read it, from a cell, a caption or what a
+ * reader typed: runs of white space count as one space, and none at either
+ * end.
+ */
+export function plainText(text) {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
  * Whether a table gets the search box and the column filters: a table that
  * does not stay plain, with more than 10 body rows, or one marked
  * `#+ATTR_HTML: :class filterable`.

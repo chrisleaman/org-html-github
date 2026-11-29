@@ -16,11 +16,11 @@
 // search boxes on a page have different names.
 
 import { rowCount, setRowFilter } from './lib/rows.js';
-import { isFilterable, toolbarSlot } from './lib/tables.js';
+import { isFilterable, plainText, toolbarSlot } from './lib/tables.js';
 
 /** Text as the search compares it: lower case, with runs of spaces as one and none at either end. */
 function normalise(text) {
-  return text.replace(/\s+/g, ' ').trim().toLowerCase();
+  return plainText(text).toLowerCase();
 }
 
 function addSearch(table) {
@@ -30,7 +30,7 @@ function addSearch(table) {
   box.placeholder = 'Search rows';
   box.autocomplete = 'off';
   box.spellcheck = false;
-  const caption = table.caption?.textContent.replace(/\s+/g, ' ').trim();
+  const caption = plainText(table.caption?.textContent ?? '');
   box.setAttribute('aria-label', caption ? `${box.placeholder} of ${caption}` : box.placeholder);
 
   const count = document.createElement('span');
