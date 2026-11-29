@@ -5,7 +5,8 @@
 // `sortable` class. This module gives that class to each table that does not
 // stay plain, with `asc`, so that the first click sorts in ascending order.
 // sortable's accessibility add-on then puts each header cell in the tab order,
-// labels it with what a click will do, and sorts on Enter.
+// labels it with what a click will do, and sorts on Enter. This module sorts
+// on Space too.
 //
 // sortable sorts the rows of each <tbody> on their own, so the row groups of
 // an Org table stay intact. It replaces each <tbody> with a sorted copy, and
@@ -16,8 +17,21 @@ import { enhanceSortableAccessibility } from 'sortable-tablesort/dist/esm/enhanc
 import { sortableEventListener } from 'sortable-tablesort/dist/esm/sortableEventListener.js';
 import { isPlain } from './lib/tables.js';
 
+/**
+ * Sorts on Space, as Space presses a button, where the page would otherwise
+ * scroll. A held key sorts once.
+ */
+function sortOnSpace(event) {
+  if (event.key !== ' ' || event.target.tagName !== 'TH') return;
+  event.preventDefault();
+  if (!event.repeat) event.target.click();
+}
+
 const tables = [...document.querySelectorAll('table')].filter((table) => !isPlain(table));
-for (const table of tables) table.classList.add('sortable', 'asc');
+for (const table of tables) {
+  table.classList.add('sortable', 'asc');
+  table.tHead.addEventListener('keydown', sortOnSpace);
+}
 
 // The add-on's own entry point waits for DOMContentLoaded. Calling it here
 // instead does not depend on when the script loads.

@@ -133,6 +133,28 @@ test('header cells are in the tab order and sort on Enter', async ({ page }) => 
   await expect(second).toBeFocused();
 });
 
+test('a header cell sorts on Space too, and the page does not scroll', async ({ page }) => {
+  const { stations } = tables(page);
+  const header = stations.locator('th', { hasText: 'Station' });
+  await page.keyboard.press('Tab');
+  await expect(header).toBeFocused();
+  const scrollY = await page.evaluate(() => window.scrollY);
+
+  await page.keyboard.press('Space');
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect.poll(columnByGroup(stations, column.station)).toEqual([
+    ['Gull Point', 'Heron Creek', 'North Spit'],
+    ['Cormorant Rock', 'Mudflat End', 'Saltings Quay'],
+  ]);
+
+  await page.keyboard.press('Space');
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  // Space scrolls the page smoothly, so wait for a scroll that would have
+  // started before checking that none did.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+});
+
 test('a table marked plain does not sort', async ({ page }) => {
   const { plain } = tables(page);
   const unsorted = await columnByGroup(plain, 0)();

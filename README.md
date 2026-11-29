@@ -157,8 +157,8 @@ Not built yet: see issue #8.
 
 Click a header cell to sort a table by that column. The first click sorts in
 ascending order, and the next click reverses the order. From the keyboard,
-Tab moves to a header cell and Enter sorts. An arrow beside the header text
-shows which column is sorted, and in which direction.
+Tab moves to a header cell and Enter or Space sorts. An arrow beside the
+header text shows which column is sorted, and in which direction.
 
 - **Numbers** sort as numbers, so 9 comes before 10. Negative numbers and
   decimals sort correctly too.
