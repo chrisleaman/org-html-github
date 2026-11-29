@@ -25,7 +25,7 @@ function tables(page: Page) {
 }
 
 /** Where each column of the stations table sits. */
-const column = { station: 0, meanRange: 2, lowestTide: 3, records: 4, since: 5 };
+const column = { station: 0, meanRange: 2, lowestTide: 3, records: 4, since: 5, lastVisit: 6 };
 
 test.beforeEach(async ({ openSample }) => {
   await openSample('sort');
@@ -77,6 +77,24 @@ test('ISO dates sort in date order', async ({ page }) => {
   await expect.poll(columnByGroup(stations, column.since)).toEqual([
     ['2019-04-02', '2021-01-15', '2025-11-30'],
     ['2018-09-21', '2023-06-09', '2024-02-28'],
+  ]);
+});
+
+test('Org timestamps sort by date and time, active and inactive ones together', async ({ page }) => {
+  const { stations } = tables(page);
+  const header = stations.locator('th', { hasText: 'Last visit' });
+
+  // As text, every inactive [...] timestamp would come before every active <...> one.
+  await header.click();
+  await expect.poll(columnByGroup(stations, column.lastVisit)).toEqual([
+    ['<2026-01-20 Tue>', '<2026-02-11 Wed 09:30>', '[2026-03-05 Thu]'],
+    ['<2025-12-08 Mon>', '[2026-01-09 Fri]', '[2026-03-30 Mon]'],
+  ]);
+
+  await header.click();
+  await expect.poll(columnByGroup(stations, column.lastVisit)).toEqual([
+    ['[2026-03-05 Thu]', '<2026-02-11 Wed 09:30>', '<2026-01-20 Tue>'],
+    ['[2026-03-30 Mon]', '[2026-01-09 Fri]', '<2025-12-08 Mon>'],
   ]);
 });
 

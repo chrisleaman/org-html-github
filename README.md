@@ -164,9 +164,10 @@ header text shows which column is sorted, and in which direction.
   decimals sort correctly too.
 - **Row groups**, the rows between two horizontal rules, each sort on their
   own, so the groups stay as you wrote them.
-- **Dates** sort as text. ISO dates (`2026-03-11`) and Org timestamps
-  (`<2026-03-11 Wed>`) therefore sort in date order, but dates such as
-  `3/11/2026` do not.
+- **Org timestamps** sort by date and time, active (`<2026-03-11 Wed>`) and
+  inactive (`[2026-03-11 Wed]`) ones together.
+- **Other dates** sort as text. ISO dates (`2026-03-11`) therefore sort in
+  date order, but dates such as `3/11/2026` do not.
 
 Every table with a header row sorts. A table with no horizontal rule under
 its first row has no header row, so it does not sort. To stop a table that

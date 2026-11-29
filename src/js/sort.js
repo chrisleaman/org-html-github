@@ -31,6 +31,13 @@ const tables = [...document.querySelectorAll('table')].filter((table) => !isPlai
 for (const table of tables) {
   table.classList.add('sortable', 'asc');
   table.tHead.addEventListener('keydown', sortOnSpace);
+  // ox-html exports an Org timestamp as a <time datetime="2026-03-11"> in a
+  // wrapper <span>. sortable reads a cell's text, where every inactive [...]
+  // timestamp sorts before every active <...> one, but it prefers a cell's
+  // data-sort. A cell that holds a timestamp sorts by its first one's date.
+  for (const time of table.querySelectorAll('tbody time')) {
+    time.closest('td, th').dataset.sort ??= time.dateTime;
+  }
 }
 
 // The add-on's own entry point waits for DOMContentLoaded. Calling it here

@@ -4,20 +4,20 @@
 
 Saltmarsh lists the tide stations that it knows. Click a header cell to sort
 the table by that column, and click it again to reverse the order. Numbers
-sort as numbers, dates written as =2026-03-11= sort in date order, and each
-group of rows between two horizontal rules sorts on its own.
+sort as numbers, dates written as =2026-03-11= and Org timestamps sort in date
+order, and each group of rows between two horizontal rules sorts on its own.
 
 * Stations
 
-| Station        | Coast | Mean range (m) | Lowest tide (m) | Records | Since      |
-|----------------+-------+----------------+-----------------+---------+------------|
-| North Spit     | North |            2.4 |            -0.3 |    1200 | 2019-04-02 |
-| Gull Point     | North |           10.1 |             0.2 |       9 | 2025-11-30 |
-| Heron Creek    | North |           3.75 |           -0.45 |     100 | 2021-01-15 |
-|----------------+-------+----------------+-----------------+---------+------------|
-| Saltings Quay  | South |            1.2 |            -0.1 |      45 | 2023-06-09 |
-| Mudflat End    | South |           0.85 |            0.05 |    3000 | 2018-09-21 |
-| Cormorant Rock | South |            4.6 |            -0.6 |      12 | 2024-02-28 |
+| Station        | Coast | Mean range (m) | Lowest tide (m) | Records | Since      | Last visit             |
+|----------------+-------+----------------+-----------------+---------+------------+------------------------|
+| North Spit     | North |            2.4 |            -0.3 |    1200 | 2019-04-02 | <2026-01-20 Tue>       |
+| Gull Point     | North |           10.1 |             0.2 |       9 | 2025-11-30 | [2026-03-05 Thu]       |
+| Heron Creek    | North |           3.75 |           -0.45 |     100 | 2021-01-15 | <2026-02-11 Wed 09:30> |
+|----------------+-------+----------------+-----------------+---------+------------+------------------------|
+| Saltings Quay  | South |            1.2 |            -0.1 |      45 | 2023-06-09 | <2025-12-08 Mon>       |
+| Mudflat End    | South |           0.85 |            0.05 |    3000 | 2018-09-21 | [2026-03-30 Mon]       |
+| Cormorant Rock | South |            4.6 |            -0.6 |      12 | 2024-02-28 | [2026-01-09 Fri]       |
 
 * A table marked plain
 
