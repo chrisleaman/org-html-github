@@ -391,6 +391,18 @@ test.describe('on the filters page', () => {
     await expect(filterRow(kit)).toBeHidden();
   });
 
+  test('the toolbar reads in the order that it shows: search box, Filters button, count', async ({ page }) => {
+    const { kit } = tables(page);
+    // Elements in document order, which a screen reader follows, with where each one starts on screen.
+    const parts = await toolbar(kit).evaluate((tools) => [...tools.querySelectorAll('input, button, [role="status"]')].map((element) => ({
+      part: element.matches('input') ? 'search box' : element.matches('button') ? 'Filters button' : 'count',
+      left: element.getBoundingClientRect().left,
+    })));
+    expect(parts.map(({ part }) => part)).toEqual(['search box', 'Filters button', 'count']);
+    const lefts = parts.map(({ left }) => left);
+    expect(lefts, 'each part shows right of the one before').toEqual([...lefts].sort((a, b) => a - b));
+  });
+
   test('the filters come after the header cells in the tab order, and work from the keyboard', async ({ page }) => {
     const { kit } = tables(page);
     await filtersButton(kit).click();

@@ -199,24 +199,27 @@ function slots(table: Locator) {
   return before(table).evaluate((tools) => [...tools.children].map((slot) => (slot as HTMLElement).dataset.slot));
 }
 
-test('the search slot comes before the filters slot, whichever a feature asks for first', async ({ page }) => {
+test('the toolbar\'s slots keep the order search, filters, count, whichever a feature asks for first', async ({ page }) => {
   await loadTablesLib(page);
   const { birds, stations } = tables(page);
 
-  // The search box made the birds table's search slot when the page loaded.
+  // The page's own features made the birds table's slots when it loaded,
+  // and the search box and its count went in slots of their own.
   await birds.evaluate((table) => (window as unknown as { tablesLib: TablesLib }).tablesLib.toolbarSlot(table, 'filters'));
-  expect(await slots(birds)).toEqual(['search', 'filters']);
+  expect(await slots(birds)).toEqual(['search', 'filters', 'count']);
   await expect(before(birds).locator('[data-slot="search"]').getByRole('searchbox')).toHaveCount(1);
+  await expect(before(birds).locator('[data-slot="count"]').getByRole('status')).toHaveCount(1);
 
-  // A table with no toolbar yet, asked for its filters slot first.
+  // A table with no toolbar yet, asked for its slots in reverse order.
   const same = await stations.evaluate((table) => {
     const { toolbarSlot } = (window as unknown as { tablesLib: TablesLib }).tablesLib;
+    const count = toolbarSlot(table, 'count');
     const filters = toolbarSlot(table, 'filters');
     const search = toolbarSlot(table, 'search');
-    return toolbarSlot(table, 'filters') === filters && toolbarSlot(table, 'search') === search;
+    return toolbarSlot(table, 'count') === count && toolbarSlot(table, 'filters') === filters && toolbarSlot(table, 'search') === search;
   });
   expect(same, 'a second request returns the same slot').toBe(true);
-  expect(await slots(stations)).toEqual(['search', 'filters']);
+  expect(await slots(stations)).toEqual(['search', 'filters', 'count']);
   await expect(page.locator('.table-tools')).toHaveCount(3);
 
   const error = await stations.evaluate((table) => {

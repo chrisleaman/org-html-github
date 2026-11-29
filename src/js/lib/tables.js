@@ -14,8 +14,8 @@
 //
 // A feature that adds controls above a table, such as the search box or the
 // Filters button, puts them in its own slot in the table's toolbar. The
-// slots keep a fixed order, so the controls show and take focus in the same
-// order whichever feature runs first.
+// slots keep a fixed order, so the controls show, take focus and are read in
+// the same order whichever feature runs first.
 
 /** A table gets the search box and the column filters when it has more body rows than this. */
 const longTable = 10;
@@ -54,8 +54,12 @@ export function isFilterable(table) {
   return !isPlain(table) && (table.classList.contains('filterable') || bodyRows(table).length > longTable);
 }
 
-/** The slots of a table's toolbar, in the order that they show and take focus (Routine choices, Q22). */
-const toolbarSlots = ['search', 'filters'];
+/**
+ * The slots of a table's toolbar, in the order that they show, take focus
+ * and are read: the search box, the Filters button right beside it (Routine
+ * choices, Q22), then the count of the rows that show.
+ */
+const toolbarSlots = ['search', 'filters', 'count'];
 
 /**
  * The slot called `name` in the toolbar right before a table, made the first

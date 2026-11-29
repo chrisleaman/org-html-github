@@ -5,18 +5,14 @@
  *
  * The button looks like a GitHub button, as high as the search box, with a
  * caret that points down while the row is closed and up while it is open.
- * The search's count moves after the button, so that the button sits right
- * beside the search box.
+ * Its slot in the toolbar sits between the search box and the count
+ * (src/js/lib/tables.js), so it shows right beside the search box.
  *
  * The filter row has the muted background of a striped row, so it reads as
  * a band of controls, not a row of data. Each filter fills its cell and is
  * 28px high, as a small GitHub text field is, with the look of the search
  * box.
  */
-.markdown-body .table-tools .table-count {
-  order: 1;
-}
-
 .markdown-body .table-filters-button {
   display: inline-flex;
   gap: var(--base-size-4);
