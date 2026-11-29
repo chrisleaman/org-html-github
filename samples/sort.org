@@ -1,0 +1,41 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Sorting tables
+#+OPTIONS: toc:nil
+
+Saltmarsh lists the tide stations that it knows. Click a header cell to sort
+the table by that column, and click it again to reverse the order. Numbers
+sort as numbers, dates written as =2026-03-11= sort in date order, and each
+group of rows between two horizontal rules sorts on its own.
+
+* Stations
+
+| Station        | Coast | Mean range (m) | Lowest tide (m) | Records | Since      |
+|----------------+-------+----------------+-----------------+---------+------------|
+| North Spit     | North |            2.4 |            -0.3 |    1200 | 2019-04-02 |
+| Gull Point     | North |           10.1 |             0.2 |       9 | 2025-11-30 |
+| Heron Creek    | North |           3.75 |           -0.45 |     100 | 2021-01-15 |
+|----------------+-------+----------------+-----------------+---------+------------|
+| Saltings Quay  | South |            1.2 |            -0.1 |      45 | 2023-06-09 |
+| Mudflat End    | South |           0.85 |            0.05 |    3000 | 2018-09-21 |
+| Cormorant Rock | South |            4.6 |            -0.6 |      12 | 2024-02-28 |
+
+* A table marked plain
+
+This table is marked =:class plain=, so a click on its header cells does
+nothing.
+
+#+ATTR_HTML: :class plain
+| Unit   | Symbol | Metres |
+|--------+--------+--------|
+| metres | m      |      1 |
+| feet   | ft     | 0.3048 |
+| fathom | ftm    | 1.8288 |
+
+* A table with no header row
+
+This table has no horizontal rule under its first row, so it has no header
+row and does not sort.
+
+| High water | 06:12 | 2.1 m |
+| Low water  | 12:30 | 0.4 m |
+| High water | 18:41 | 2.3 m |

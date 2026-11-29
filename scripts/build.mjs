@@ -25,7 +25,7 @@ export const budget = {
 // code bundled into it.
 const banner = {
   css: '/*! org-html-github, MIT licence. Bundles github-markdown-css (c) Sindre Sorhus, MIT. See LICENSE. */',
-  js: '/*! org-html-github, MIT licence. Bundled third-party code keeps its own licence: see LICENSE. */',
+  js: '/*! org-html-github, MIT licence. Bundles sortable, Unlicense. See LICENSE. */',
 };
 
 function buildOptions(outdir) {
