@@ -499,8 +499,14 @@ The rejected options lost for these reasons:
   item</li>`, with class `off` for an unchecked item and `trans` for a partly
   checked one. The JS changes it like this:
   - It replaces the `<code>` with a disabled checkbox,
-    `<input type="checkbox" class="task-list-item-checkbox" disabled>`.
+    `<input type="checkbox" class="task-list-item-checkbox" disabled
+    aria-label="Completed task">`.
   - The box is checked for `on`, and set to `indeterminate` for `trans`.
+  - Its `aria-label` names its state, as GitHub's does: "Completed task" for
+    `on` and "Incomplete task" for `off`. GitHub has no partly checked box,
+    so `trans` gets "Partly completed task".
+  - In an item of several paragraphs, the box goes inside the first `<p>`, as
+    GitHub puts it.
   - It adds `task-list-item` to the `<li>` and `contains-task-list` to its
     list.
 
