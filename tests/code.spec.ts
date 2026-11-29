@@ -234,7 +234,10 @@ test.describe('copy button', () => {
 
   test('it is reached with the keyboard, shows on focus and copies on Enter', async ({ page }) => {
     await openSecureSample(page, 'code');
-    // Nothing on the page comes before the first block in the tab order.
+    // A click on the caption above the first block moves the point that Tab
+    // starts from there, as it does for a reader, whatever comes before it.
+    await page.locator('.org-src-name').first().click();
+    await page.mouse.move(0, 0);
     await page.keyboard.press('Tab');
     const button = page.locator('.code-copy').first();
     await expect(button).toBeFocused();
