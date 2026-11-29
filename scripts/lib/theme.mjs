@@ -1,0 +1,24 @@
+// Where github.setup links the theme from, read by the tests, which answer
+// those requests from dist/, and by scripts/local-pages.mjs, which points the
+// local copies of the pages at the files beside them.
+
+/**
+ * Returns the jsDelivr folder that a setup file links the theme's CSS and JS
+ * from: the folder of its dist/github.css link, ending in a slash. Throws when
+ * any HTML_HEAD link points somewhere else, because dist/ could not then
+ * stand in for it.
+ *
+ * @param {string} setup The text of the setup file.
+ * @returns {string}
+ */
+export function readThemePrefix(setup) {
+  const links = [...setup.matchAll(/^#\+HTML_HEAD:.*?\b(?:href|src)="([^"]+)"/gim)].map((match) => match[1]);
+  const css = links.find((link) => link.endsWith('/dist/github.css'));
+  if (!css) throw new Error('github.setup has no HTML_HEAD link to dist/github.css');
+  const prefix = css.slice(0, -'github.css'.length);
+  const elsewhere = links.filter((link) => !link.startsWith(prefix));
+  if (elsewhere.length > 0) {
+    throw new Error(`github.setup links files outside ${prefix}: ${elsewhere.join(', ')}`);
+  }
+  return prefix;
+}

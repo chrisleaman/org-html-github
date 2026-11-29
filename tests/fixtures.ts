@@ -10,28 +10,11 @@ import { test as base, expect, type Route } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readThemePrefix } from '../scripts/lib/theme.mjs';
 
-export { expect };
+export { expect, readThemePrefix };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-
-/**
- * Returns the jsDelivr folder that a setup file links the theme's CSS and JS
- * from: the folder of its dist/github.css link, ending in a slash. Throws when
- * any HTML_HEAD link points somewhere else, because the tests could not then
- * answer it from dist/.
- */
-export function readThemePrefix(setup: string): string {
-  const links = [...setup.matchAll(/^#\+HTML_HEAD:.*?\b(?:href|src)="([^"]+)"/gim)].map((match) => match[1]);
-  const css = links.find((link) => link.endsWith('/dist/github.css'));
-  if (!css) throw new Error('github.setup has no HTML_HEAD link to dist/github.css');
-  const prefix = css.slice(0, -'github.css'.length);
-  const elsewhere = links.filter((link) => !link.startsWith(prefix));
-  if (elsewhere.length > 0) {
-    throw new Error(`github.setup links files outside ${prefix}: ${elsewhere.join(', ')}`);
-  }
-  return prefix;
-}
 
 /** The jsDelivr folder of the theme's files, read from github.setup. */
 export const themePrefix = readThemePrefix(readFileSync(path.join(root, 'github.setup'), 'utf8'));

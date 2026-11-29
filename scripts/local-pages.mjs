@@ -14,15 +14,9 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root } from './lib/run.mjs';
+import { readThemePrefix } from './lib/theme.mjs';
 
 const themeFiles = ['github.css', 'github.js'];
-
-/** The jsDelivr folder that a setup file links the theme from: the folder of its github.css link, ending in a slash. */
-export function themePrefix(setup) {
-  const css = setup.match(/^#\+HTML_HEAD:.*?\bhref="([^"]+\/)github\.css"/m);
-  if (!css) throw new Error('github.setup has no HTML_HEAD link to github.css');
-  return css[1];
-}
 
 /** A page's HTML with each link under the prefix made relative, so that it names a file beside the page. */
 export function localPage(html, prefix) {
@@ -39,7 +33,7 @@ export function writeLocalPages(outdir = path.join(root, 'out', 'local')) {
   for (const file of themeFiles) {
     if (!existsSync(path.join(root, 'dist', file))) throw new Error(`dist/${file} does not exist. Run \`just build\` first.`);
   }
-  const prefix = themePrefix(readFileSync(path.join(root, 'github.setup'), 'utf8'));
+  const prefix = readThemePrefix(readFileSync(path.join(root, 'github.setup'), 'utf8'));
 
   // Start from an empty folder, so a deleted sample page leaves no stale copy.
   rmSync(outdir, { recursive: true, force: true });
