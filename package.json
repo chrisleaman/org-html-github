@@ -1,0 +1,16 @@
+{
+  "name": "org-html-github",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A theme that makes Org mode's HTML export look like a README rendered on GitHub.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "dependencies": {
+    "github-markdown-css": "5.9.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "esbuild": "0.28.2"
+  }
+}

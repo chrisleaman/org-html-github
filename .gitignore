@@ -1,0 +1,13 @@
+# Packages
+node_modules/
+
+# Built theme files. Only release commits hold dist/ (decision 11).
+dist/
+
+# Exported sample pages
+out/
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
