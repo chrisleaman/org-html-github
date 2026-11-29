@@ -45,11 +45,19 @@ export const sampleNames = readdirSync(path.join(root, 'samples'))
   .map((file) => file.slice(0, -'.org'.length))
   .sort();
 
-/** The local file that answers a request, or undefined when the request would leave the machine. */
+/**
+ * The local file that answers a request, or undefined when the request would
+ * leave the machine. A sample page's own files, such as an image beside it in
+ * samples/, are answered from samples/ when the export did not write them.
+ */
 function localFile(url: string): string | undefined {
   const pathname = (prefix: string) => decodeURIComponent(url.slice(prefix.length).split(/[?#]/)[0]);
   if (url.startsWith(themePrefix)) return path.join(root, 'dist', pathname(themePrefix));
-  if (url.startsWith(sampleOrigin)) return path.join(root, 'out', 'samples', pathname(sampleOrigin));
+  if (url.startsWith(sampleOrigin)) {
+    const exported = path.join(root, 'out', 'samples', pathname(sampleOrigin));
+    const source = path.join(root, 'samples', pathname(sampleOrigin));
+    return existsSync(exported) || !existsSync(source) ? exported : source;
+  }
   return undefined;
 }
 

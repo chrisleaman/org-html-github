@@ -2,7 +2,7 @@
 // CSS applies through markdown-body, and the content sits in one centred
 // column that follows the upstream wrapper.
 
-import { expect, test, themePrefix } from './fixtures';
+import { expect, sampleOrigin, test, themePrefix } from './fixtures';
 
 test('the page loads the theme CSS and JS, and the JS runs without errors', async ({ page, openSample }) => {
   const loaded: string[] = [];
@@ -35,6 +35,14 @@ test('a theme file that dist/ lacks is caught', async ({ page, openSample, stray
   expect(status).toBe(404);
   expect(strayRequests).toEqual([`${themePrefix}missing.js has no local file at dist/missing.js`]);
   strayRequests.length = 0;
+});
+
+test('a file beside a sample page in samples/ is answered from there', async ({ page, openSample, strayRequests }) => {
+  await openSample('readme');
+  // readme.org stands in for an image or other file that a sample page links.
+  const text = await page.evaluate(async (url) => (await fetch(url)).text(), `${sampleOrigin}readme.org`);
+  expect(text).toContain('#+SETUPFILE: ../github.setup');
+  expect(strayRequests).toEqual([]);
 });
 
 // The upstream wrapper: up to 980px wide, centred, with 45px padding, and
