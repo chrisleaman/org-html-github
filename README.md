@@ -136,6 +136,7 @@ samples/*.org       sample pages, with invented content
 docker/Dockerfile   Emacs 31.1 with Org 9.8.13 from GNU ELPA and htmlize from NonGNU ELPA
 scripts/            the build, the export and the test runner that the recipes call
 tests/              Playwright tests, and screenshot baselines in tests/__screenshots__/
+.github/            the CI workflow and the Dependabot settings
 ```
 
 ### How the tests see unreleased files
@@ -206,7 +207,55 @@ module.
 
 ### Continuous integration
 
-Not built yet: see issue #2.
+GitHub Actions runs `.github/workflows/ci.yml` on every pull request,
+Dependabot's included, and on every push to a branch of this repo. It runs the
+same recipes as your machine, on Linux:
+
+- `just build`, which fails when a file is over its size budget;
+- `just export`, in the same pinned Emacs image;
+- `just test`, the screenshot and behaviour tests, in Chromium only, in the
+  same pinned browser image.
+
+Because the images are the same, baselines that you make with
+`just test-update-screenshots` pass in CI unchanged.
+
+When a test fails, the run keeps Playwright's HTML report as an artifact,
+`playwright-report-attempt-<n>`, for 30 days. It holds the expected, actual
+and diff images of each failed screenshot, and a trace of each failed test.
+Download it from the run's summary page, unzip it, and open it with
+`pnpm exec playwright show-report <folder>`.
+
+### Upstream updates
+
+Dependabot (`.github/dependabot.yml`) looks for new releases of the npm
+packages and the GitHub Actions once a week, and opens one pull request for
+each. CI runs on it. Nothing merges itself: you merge each pull request by
+hand.
+
+An upstream CSS release arrives like this:
+
+1. Dependabot opens a pull request that bumps `github-markdown-css` in
+   `package.json` and `pnpm-lock.yaml`. Its commit message is
+   `fix(deps): bump github-markdown-css from <old> to <new>`.
+2. CI builds the theme with the new upstream CSS, and compares every sample
+   page with its screenshot baselines.
+3. If CI passes, the sample pages look as their baselines do. Merge the pull
+   request.
+4. If a screenshot differs, download the report and look at each diff. When
+   the Org layer still fits the new look, check out the pull request's
+   branch, run `just test-update-screenshots`, look at each changed PNG, and
+   commit the baselines with a `test:` message. When the new look breaks the
+   Org layer, fix the Org layer on that branch first. Push, and merge once CI
+   passes.
+
+The merge cuts a patch release (see Releases), because the commit is a `fix`.
+Every runtime dependency, which the build bundles into `dist/`, commits as
+`fix(deps): …`. Dev dependencies commit as `chore(deps-dev): …`, and GitHub
+Actions as `ci(deps): …`, so they cut no release.
+
+A `@playwright/test` update also changes the browser image, because its tag
+follows the Playwright version. Its screenshots can then differ with no change
+to the theme. Update the baselines in the same way.
 
 ### Releases
 
