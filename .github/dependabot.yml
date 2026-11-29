@@ -1,0 +1,29 @@
+# Dependabot proposes each new release of a dependency as a pull request. The
+# checks in .github/workflows/ci.yml run on it, and the maintainer merges it by
+# hand (decision 3).
+#
+# The commit messages are Conventional Commits, because the release job reads
+# them to decide the next version (Routine choices, Q12):
+#
+#   fix(deps): ...        a runtime dependency, bundled into dist/: a patch
+#   chore(deps-dev): ...  a dev dependency: no release
+#   ci(deps): ...         a GitHub Action in a workflow: no release
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
