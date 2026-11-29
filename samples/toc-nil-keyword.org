@@ -1,0 +1,31 @@
+#+SETUPFILE: ../github.setup
+#+OPTIONS: toc:nil
+#+TITLE: Ferry Timetable Changes
+
+This page turns off the setup file's table of contents with =toc:nil=, and
+places its own with a =#+TOC:= keyword before the first heading. That makes it
+the page's first table of contents, so it becomes the sidebar on a wide
+screen. The ferry is invented.
+
+#+TOC: headlines 2
+
+* Weekday sailings
+
+The first sailing leaves at half past six, and then one leaves every forty
+minutes until nine in the evening.
+
+** Morning
+
+Two extra sailings run between seven and nine for commuters.
+
+** Evening
+
+The last sailing waits ten minutes for the late train.
+
+* Weekend sailings
+
+Sailings start an hour later at the weekend, and leave every hour.
+
+** Summer
+
+From June to August, the ferry runs until eleven on Saturdays.

@@ -5,8 +5,10 @@
 // the content, where ox-html puts it. CSS does all of this, so the ToC works
 // without JS.
 //
-// samples/toc.org is long enough that its ToC is taller than the screen, and
+// samples/toc.org is long enough that its ToC is taller than the screen.
 // samples/toc-nil.org turns the ToC off, with a #+TOC: keyword in a section.
+// samples/toc-keyword.org adds #+TOC: keywords to the setup file's ToC, and
+// samples/toc-nil-keyword.org places its only ToC with one.
 
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -240,6 +242,33 @@ test('on a page with #+TOC: keywords too, only the setup file\'s ToC becomes the
     await expect(keyword.locator('a').first()).toHaveCSS('display', 'inline');
   }
 });
+
+// With toc:nil, a #+TOC: keyword before the first heading makes the page's
+// first ToC, in the same markup as the setup file's, so it is the sidebar.
+const keywordBeforeFirstHeading = [
+  { viewport: 1280, sidebar: true, content: { x: 280, width: 980 } },
+  { viewport: 1011, sidebar: false, content: { x: 15.5, width: 980 } },
+  { viewport: 390, sidebar: false, content: { x: 0, width: 390 } },
+];
+
+for (const { viewport, sidebar, content } of keywordBeforeFirstHeading) {
+  test(`at ${viewport}px a toc:nil page's #+TOC: keyword before the first heading is ${sidebar ? 'the sidebar' : 'inline'}`, async ({ page, openSample }) => {
+    await page.setViewportSize({ width: viewport, height: 800 });
+    await openSample('toc-nil-keyword');
+    const toc = page.locator('nav[role="doc-toc"]');
+    await expect(toc).toHaveCount(1);
+    expect(await toc.evaluate((nav) => nav.parentElement?.id)).toBe('content');
+    expect(await page.locator('#content').boundingBox()).toMatchObject(content);
+    if (sidebar) {
+      await expect(toc).toHaveCSS('position', 'sticky');
+      expect(await toc.boundingBox()).toMatchObject({ x: 20, width: 260 });
+    } else {
+      await expect(toc).toHaveCSS('position', 'static');
+      expect((await toc.boundingBox())!.x).toBeGreaterThan(content.x);
+      await expect(toc.locator('ul').first()).toHaveCSS('list-style-type', 'disc');
+    }
+  });
+}
 
 for (const viewport of [1012, 1280]) {
   test(`at ${viewport}px a browser without :has() keeps the inline ToC`, async ({ page, openSample }) => {
