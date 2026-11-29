@@ -1,0 +1,19 @@
+# The org-html-github theme for Org's HTML export.
+#
+# An Org file switches the theme on by naming this file in its SETUPFILE
+# keyword. The README shows the line to copy.
+
+# What the theme needs to work: an HTML5 page, no Org default styles or
+# scripts, GitHub's markdown-body class on the content, and the theme's CSS
+# and JS.
+#+HTML_DOCTYPE: html5
+#+OPTIONS: html5-fancy:t html-style:nil html-scripts:nil
+#+HTML_CONTENT_CLASS: markdown-body
+#+HTML_HEAD: <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1/dist/github.css">
+#+HTML_HEAD: <script defer src="https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1/dist/github.js"></script>
+
+# Content defaults: no section numbers, sub- and superscripts only with
+# braces, headings down to level 6, and a table of contents three levels deep.
+# A file's own OPTIONS line, placed after its SETUPFILE line, overrides these
+# option by option.
+#+OPTIONS: num:nil ^:{} H:6 toc:3

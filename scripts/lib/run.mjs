@@ -1,0 +1,62 @@
+// Shared helpers for the scripts that the justfile calls: the repo root, the
+// two pinned Docker images, and running a command.
+
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/** The repo root, with no trailing separator. */
+export const root = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
+
+/** The Emacs image that exports the sample pages, built from docker/Dockerfile. */
+export const emacsImage = 'org-html-github-emacs';
+
+/**
+ * Playwright's own Linux image for the installed Playwright version. The
+ * browsers in it render the screenshots, so a baseline made on any machine
+ * matches in CI. Its tag follows @playwright/test in the lockfile.
+ */
+export function browserImage() {
+  return `mcr.microsoft.com/playwright:v${playwrightVersion()}-noble`;
+}
+
+export function playwrightVersion() {
+  const manifest = new URL('../../node_modules/@playwright/test/package.json', import.meta.url);
+  return JSON.parse(readFileSync(manifest, 'utf8')).version;
+}
+
+/** Builds the Emacs image. Docker's layer cache makes this quick after the first time. */
+export function buildEmacsImage() {
+  return run('docker', ['build', '--quiet', '--tag', emacsImage, 'docker'], { cwd: root, quiet: true });
+}
+
+/**
+ * Runs a command with its output on this terminal. With `capture`, it
+ * collects stdout and stderr together instead, and resolves with them. With
+ * `quiet`, it drops stdout and keeps stderr. Rejects when the command fails,
+ * with the exit code in `error.exitCode`.
+ */
+export function run(command, args, { cwd = root, env, capture = false, quiet = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      env: env ? { ...process.env, ...env } : process.env,
+      stdio: ['ignore', capture || quiet ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'],
+    });
+    let output = '';
+    child.stdout?.on('data', (chunk) => (output += chunk));
+    child.stderr?.on('data', (chunk) => (output += chunk));
+    child.on('error', reject);
+    child.on('close', (code, signal) => {
+      if (code === 0) return resolve(output);
+      const error = new Error(`${command} ${args.join(' ')} failed with ${signal ?? `exit code ${code}`}`);
+      error.exitCode = code ?? 1;
+      reject(error);
+    });
+  });
+}
+
+/** Docker's --user flag on Linux and macOS, so files written to the repo stay the caller's. */
+export function hostUser() {
+  return process.getuid ? ['--user', `${process.getuid()}:${process.getgid()}`] : [];
+}

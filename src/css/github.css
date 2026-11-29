@@ -1,0 +1,11 @@
+/*
+ * The theme's stylesheet, bundled into dist/github.css: the upstream CSS as it
+ * ships (its auto file, which follows the reader's light or dark setting),
+ * then the Org layer.
+ *
+ * Each Org-layer feature is one partial in this folder, org-<feature>.css,
+ * pulled in by one @import line at the end of this list. Colours come from the
+ * upstream CSS variables only.
+ */
+@import "github-markdown-css/github-markdown.css";
+@import "./org-page.css";

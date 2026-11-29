@@ -1,0 +1,5 @@
+# The two entry files are lists with one import line per feature. When two
+# branches each add a line at the end of a list, git's union merge keeps both
+# lines instead of reporting a conflict.
+src/css/github.css merge=union
+src/js/github.js merge=union

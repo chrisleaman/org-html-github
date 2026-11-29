@@ -1,0 +1,50 @@
+/*
+ * The page: one centred column, as GitHub renders a README.
+ *
+ * github.setup puts the markdown-body class on Org's <div id="content">, and
+ * the column follows the upstream wrapper: up to 980px wide, centred, with
+ * 45px padding, and 15px below 768px. Org's preamble and footer sit outside
+ * #content, so they get the same column.
+ */
+/* Outside .markdown-body, the browser's own colours follow the reader's setting too. */
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+}
+
+.markdown-body,
+:where(#preamble, #postamble) {
+  box-sizing: border-box;
+  min-width: 200px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 45px;
+}
+
+:where(#preamble, #postamble) {
+  padding-block: 0;
+}
+
+/*
+ * The upstream colour variables exist only inside .markdown-body, so <body>
+ * cannot use them. The column's own background instead reaches past its edges
+ * to fill the window, in light and dark mode alike. A box shadow paints
+ * without taking space, so it adds no scrolling.
+ */
+.markdown-body {
+  box-shadow: 0 0 0 100vmax var(--bgColor-default);
+}
+
+@media (max-width: 767px) {
+  .markdown-body,
+  :where(#preamble, #postamble) {
+    padding-inline: 15px;
+  }
+
+  .markdown-body {
+    padding-block: 15px;
+  }
+}
