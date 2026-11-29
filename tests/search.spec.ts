@@ -160,14 +160,16 @@ test('sorting still works on a searched table, and the search stays applied', as
   ]);
 });
 
-test('the search box comes right before the header cells in the tab order', async ({ page }) => {
+test('the search box comes first in its toolbar\'s tab order, right before the Filters button', async ({ page }) => {
   const { birds } = tables(page);
   await searchBox(birds).focus();
   await page.keyboard.type('gull');
   await expect.poll(shown(birds)).toEqual([['Grey Plover'], null, ['Black-headed Gull']]);
 
+  // tests/filters.spec.ts checks that the header cells come after the button.
+  const filters = before(birds).getByRole('button', { name: /^Filters/ });
   await page.keyboard.press('Tab');
-  await expect(birds.locator('th', { hasText: 'Bird' })).toBeFocused();
+  await expect(filters).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(searchBox(birds)).toBeFocused();
 });

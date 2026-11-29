@@ -9,3 +9,4 @@ import './code.js';
 import './sort.js';
 import './search.js';
 import './toc.js';
+import './filters.js';

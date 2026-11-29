@@ -1,0 +1,73 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Filtering tables
+#+OPTIONS: toc:nil
+
+Saltmarsh keeps a register of its survey kit and of the birds that it rings.
+A table with a search box also gets a filter for each column. Click
+*Filters*, beside the search box, to open a row of filters under the header
+row, and click it again to close the row. The filters stay on while the row is
+closed, and the button then says how many are on. A row shows only when the
+search box and every filter match it.
+
+* Survey kit
+
+A column gets a dropdown of its values when it has 10 values or fewer, and no
+more values than half its rows. /Kind/ has 6 values in 12 rows, so it gets a
+dropdown, and so does /Condition/, whose empty cells are not a value. /Store/
+has 7 values in 12 rows, more than half, so it gets a text box, as /Item/ does
+with 12 values.
+
+A text box shows the rows whose cell holds what you type, in any case. In a
+column where most cells hold a number, it also takes ~>100~, ~>=100~, ~<50~,
+~<=50~ and a range such as ~10..20~. Each cell is tested by its first number,
+so ~2 x 300 mm~ counts as 2.
+
+| Item            | Kind    | Store      | Size       | Stock | Condition |
+|-----------------+---------+------------+------------+-------+-----------|
+| Tide gauge      | Gauge   | North Shed | 2 x 300 mm |     3 | Good      |
+| Staff gauge     | Gauge   | Pier Store | 1.5 m      |    12 | Worn      |
+| Pressure logger | Logger  | Boat House | 40 x 40 mm |   100 | Good      |
+| Rain logger R2  | Logger  | Hide Loft  | 300 mm     |     0 |           |
+|-----------------+---------+------------+------------+-------+-----------|
+| Marker post     | Marker  | Gate Hut   | 600 mm     | 1,200 | Good      |
+| Buoy marker     | Marker  | Quay Store | 0.5 m      |     7 | Repair    |
+| Mooring rope    | Rope    | Boat House | 50 m       |    20 | Worn      |
+| Throw line      | Rope    | Quay Store | 25 m       |   101 | Good      |
+|-----------------+---------+------------+------------+-------+-----------|
+| Mist net        | Net     | Dune Shed  | 12 m       |     2 | Repair    |
+| Hand net        | Net     | North Shed | 8 mm       |    45 |           |
+| Quadrat frame   | Quadrat | Pier Store | 1 m        |    50 | Good      |
+| 10-pin quadrat  | Quadrat | Gate Hut   | 1.2 m      |    99 | Worn      |
+
+* Birds ringed
+
+/Site/ has 10 values in 22 rows, so it gets a dropdown. /Bird/ has 11 values,
+one more than a dropdown takes, so it gets a text box.
+
+A ring such as ~SR-204~ counts as 204, because a letter comes before its dash,
+and a change such as ~-4~ counts as minus 4.
+
+| Ring   | Bird                | Site           | Age          | Weight change (g) |
+|--------+---------------------+----------------+--------------+-------------------|
+| SR-201 | Curlew              | North Spit     | Adult        |               +12 |
+| SR-202 | Curlew              | Heron Creek    | Juvenile     |                -4 |
+| SR-203 | Redshank            | Gull Point     | Adult        |                 0 |
+| SR-204 | Redshank            | Saltings Quay  | First winter |              +3.5 |
+| SR-205 | Dunlin              | Mudflat End    | Adult        |              -1.5 |
+| SR-206 | Dunlin              | North Spit     | Juvenile     |                +2 |
+| SR-207 | Knot                | Shingle Bank   | Adult        |              -0.5 |
+| SR-208 | Knot                | Cormorant Rock | First winter |                +6 |
+| SR-209 | Sanderling          | Dune Slack     | Adult        |                -2 |
+| SR-210 | Sanderling          | Shingle Bank   | Juvenile     |                +1 |
+| SR-211 | Turnstone           | Cormorant Rock | Adult        |                +4 |
+| SR-212 | Turnstone           | Reed Bed       | First winter |                -3 |
+| SR-213 | Oystercatcher       | Sea Wall       | Adult        |               +15 |
+| SR-214 | Oystercatcher       | Gull Point     | Adult        |                -8 |
+| SR-215 | Ringed Plover       | Dune Slack     | Juvenile     |                 0 |
+| SR-216 | Ringed Plover       | Reed Bed       | Adult        |              +0.5 |
+| SR-217 | Grey Plover         | Heron Creek    | First winter |                -6 |
+| SR-218 | Grey Plover         | Sea Wall       | Adult        |                +9 |
+| SR-219 | Bar-tailed Godwit   | Mudflat End    | Adult        |               +20 |
+| SR-220 | Bar-tailed Godwit   | Saltings Quay  | Juvenile     |               -12 |
+| SR-221 | Black-tailed Godwit | North Spit     | First winter |                +7 |
+| SR-222 | Black-tailed Godwit | Mudflat End    | Adult        |                -1 |

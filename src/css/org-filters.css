@@ -1,0 +1,90 @@
+/*
+ * Column filters (decision 6, and Routine choices, Q22 and Q26): the Filters
+ * button that src/js/filters.js puts beside a table's search box, and the
+ * row of filters that the button opens under the table's header row.
+ *
+ * The button looks like a GitHub button, as high as the search box, with a
+ * caret that points down while the row is closed and up while it is open.
+ * The search's count moves after the button, so that the button sits right
+ * beside the search box.
+ *
+ * The filter row has the muted background of a striped row, so it reads as
+ * a band of controls, not a row of data. Each filter fills its cell and is
+ * 28px high, as a small GitHub text field is, with the look of the search
+ * box.
+ */
+.markdown-body .table-tools .table-count {
+  order: 1;
+}
+
+.markdown-body .table-filters-button {
+  display: inline-flex;
+  gap: var(--base-size-4);
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--base-size-8) 0 12px;
+  font-size: 14px;
+  font-weight: var(--base-text-weight-medium, 500);
+  line-height: 20px;
+  color: var(--fgColor-default);
+  white-space: nowrap;
+  cursor: pointer;
+  background-color: var(--bgColor-muted);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+/* GitHub's triangle-down octicon, as an SVG mask filled with an upstream colour. */
+.markdown-body .table-filters-button::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background-color: var(--fgColor-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.markdown-body .table-filters-button[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+/* A translucent layer over the background darkens it a little, as on the copy button. */
+.markdown-body .table-filters-button:hover {
+  background-image: linear-gradient(var(--bgColor-neutral-muted), var(--bgColor-neutral-muted));
+}
+
+/* The upstream focus ring, as on links and buttons. */
+.markdown-body .table-filters-button:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
+/*
+ * :not([hidden]) outweighs the stripes of org-search.css, which would
+ * otherwise give the row a background by its place among the header rows.
+ */
+.markdown-body table > thead > tr.table-filters:not([hidden]) {
+  background-color: var(--bgColor-muted);
+}
+
+.markdown-body .table-filters :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 6em;
+  height: 28px;
+  padding: 3px var(--base-size-8);
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: var(--base-text-weight-normal, 400);
+  line-height: 20px;
+  color: var(--fgColor-default);
+  background-color: var(--bgColor-default);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+.markdown-body .table-filters :is(input, select):focus-visible {
+  border-color: var(--focus-outlineColor);
+  outline: 1px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
