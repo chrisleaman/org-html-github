@@ -82,9 +82,10 @@ special blocks stay plain.
 
 ### Labels
 
-TODO keywords, priorities and tags look like GitHub's rounded labels, in the
-headings and in the table of contents. Timestamps, such as `<2026-03-14 Sat>`,
-are muted.
+TODO keywords, priorities and tags look like GitHub's rounded issue labels, in
+the headings and in the table of contents. Each label is filled with a tint of
+its colour, with a border and text in the same colour. Timestamps, such as
+`<2026-03-14 Sat>`, are muted.
 
 ```org
 #+TODO: TODO NEXT | DONE CANCELLED
@@ -93,7 +94,7 @@ are muted.
 * NEXT [#A] Replace the handrail :safety:steel:
 ```
 
-| Org | Label |
+| Org | Label colour |
 |:--|:--|
 | `TODO`, and a keyword before the `\|` in `#+TODO`, such as `NEXT` | Green, as GitHub marks an open issue |
 | `DONE`, and a keyword after the `\|`, such as `CANCELLED` | Purple, as GitHub marks a completed issue |

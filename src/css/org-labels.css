@@ -2,10 +2,15 @@
  * Labels: TODO keywords, priorities and tags look like GitHub's rounded
  * labels, and timestamps are muted, in CSS only (Routine choices, Q3).
  *
- * Each label has the shape of GitHub's Label component: 12px medium text on
- * an 18px line, 7px of padding either side, and a 1px border with fully round
- * ends. The upstream CSS has no tinted backgrounds for most colours, so a
- * label takes the outlined form, with its text and border in one colour pair.
+ * Each label is a filled pill with the size of GitHub's issue labels: 12px
+ * medium text on an 18px line, 7px of padding either side, and a 1px border
+ * with fully round ends. GitHub fills a label with a tint of its colour and
+ * draws the border in a stronger tint. Here each kind of label names one
+ * upstream colour in --org-label, and the fill and border mix it with
+ * transparent, so they follow light and dark mode. The text is the same
+ * colour with a fifth of the text colour mixed in: on its own tint, the
+ * colour alone falls under 4.5:1 contrast in light mode.
+ *
  * A TODO keyword is green, as GitHub marks an open issue, and a done keyword
  * is purple, as it marks a completed one. ox-html gives a custom keyword the
  * todo or done class by the side of the | it sits on in #+TODO.
@@ -16,32 +21,28 @@
   font-size: 12px;
   font-weight: var(--base-text-weight-medium, 500);
   line-height: 18px;
+  color: color-mix(in srgb, var(--org-label) 80%, var(--fgColor-default));
   white-space: nowrap;
   vertical-align: middle;
-  /* Longhands, so that the colour rules below, which weigh less than this :is() list, keep their border colour. */
-  border-style: solid;
-  border-width: 1px;
+  background-color: color-mix(in srgb, var(--org-label) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--org-label) 40%, transparent);
   border-radius: 2em;
 }
 
 .markdown-body span.todo {
-  color: var(--fgColor-success);
-  border-color: var(--borderColor-success-emphasis);
+  --org-label: var(--fgColor-success);
 }
 
 .markdown-body span.done {
-  color: var(--fgColor-done);
-  border-color: var(--borderColor-done-emphasis);
+  --org-label: var(--fgColor-done);
 }
 
 .markdown-body span.priority {
-  color: var(--fgColor-attention);
-  border-color: var(--borderColor-attention-emphasis);
+  --org-label: var(--fgColor-attention);
 }
 
 .markdown-body span.tag > span {
-  color: var(--fgColor-accent);
-  border-color: var(--borderColor-accent-emphasis);
+  --org-label: var(--fgColor-accent);
 }
 
 /* Timestamps, in the text and in planning lines such as DEADLINE. */
