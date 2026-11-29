@@ -1,0 +1,85 @@
+/*
+ * Code-block chrome (Routine choices, Q3). src/js/code.js moves each source
+ * block's <pre> into a frame, .code-frame, with a toolbar at the frame's top
+ * right: the language, from the block's src-<lang> class, and a copy button.
+ * A block's caption sits above the frame, outside it, so the toolbar always
+ * sits on the code.
+ *
+ * As GitHub shows its copy button, the toolbar shows only while the pointer
+ * is over the block or the button has keyboard focus, so a block at rest
+ * looks as it does without JS. A touch screen has no hover, so there the
+ * toolbar always shows. The toolbar passes the pointer through to the code
+ * under it, except on the button, so that the code can still be selected.
+ */
+.markdown-body .code-frame {
+  position: relative;
+}
+
+.markdown-body .code-toolbar {
+  position: absolute;
+  top: var(--base-size-8);
+  right: var(--base-size-8);
+  display: flex;
+  gap: var(--base-size-8);
+  align-items: center;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.markdown-body .code-frame:hover .code-toolbar,
+.markdown-body .code-toolbar:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .markdown-body .code-toolbar {
+    opacity: 1;
+  }
+}
+
+/* The language is small and muted, as a caption is. It hides the code under it. */
+.markdown-body .code-language {
+  padding: 0 var(--base-size-4);
+  font-size: 12px;
+  color: var(--fgColor-muted);
+  background-color: var(--bgColor-muted);
+  border-radius: 6px;
+}
+
+/* The copy button is GitHub's: a 28px square with a border, on the code's own background. */
+.markdown-body .code-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--fgColor-muted);
+  cursor: pointer;
+  pointer-events: auto;
+  background-color: var(--bgColor-muted);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+/* A translucent layer over the background darkens it a little without letting the code through. */
+.markdown-body .code-copy:hover {
+  color: var(--fgColor-default);
+  background-image: linear-gradient(var(--bgColor-neutral-muted), var(--bgColor-neutral-muted));
+}
+
+/* The upstream focus ring, as on links. */
+.markdown-body .code-copy:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
+/* For two seconds after a copy, the button shows a tick in the success colour. */
+.markdown-body .code-copy.copied {
+  color: var(--fgColor-success);
+  border-color: var(--borderColor-success-emphasis);
+}
+
+.markdown-body .code-copy svg {
+  display: block;
+}

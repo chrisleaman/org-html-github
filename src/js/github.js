@@ -5,3 +5,4 @@
 // parsed by the time the modules run. Add one import line per feature at the
 // end of this list.
 import './checkboxes.js';
+import './code.js';

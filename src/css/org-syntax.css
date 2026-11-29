@@ -1,0 +1,149 @@
+/*
+ * Syntax colours (decision 7). With org-html-htmlize-output-type set to css,
+ * htmlize marks each token in a source block with a class named for its
+ * Emacs face, after Org's "org-" prefix: font-lock-keyword-face becomes
+ * org-keyword, and in an Org block, Org's own org-level-1 face becomes
+ * org-org-level-1. Each class here takes one of the upstream
+ * --color-prettylights-syntax-* colours, which GitHub gives its own code, so
+ * code follows light and dark mode.
+ *
+ * The classes are the standard font-lock faces, Org's faces and diff-mode's
+ * faces. A face with no rule here, such as one that only one other mode uses,
+ * shows in the text colour. Emacs tokenises more coarsely than GitHub's
+ * grammars, so each face takes the colour that GitHub gives most of what the
+ * face marks, and the result is close to GitHub's but not identical.
+ * samples/code.org shows every class, and tests/code.spec.ts checks that it
+ * does.
+ *
+ * Inline source blocks, src_lang{...}, carry the same classes, so every rule
+ * is scoped to .src, which both kinds of block carry. Nothing outside code
+ * takes these colours.
+ */
+
+/* Comments, and the Org lines that Emacs shows as comments: keyword lines, block delimiters, drawers and finished headlines. */
+.markdown-body .src .org-comment,
+.markdown-body .src .org-comment-delimiter,
+.markdown-body .src .org-org-meta-line,
+.markdown-body .src .org-org-document-info-keyword,
+.markdown-body .src .org-org-block-begin-line,
+.markdown-body .src .org-org-block-end-line,
+.markdown-body .src .org-org-drawer,
+.markdown-body .src .org-org-headline-done {
+  color: var(--color-prettylights-syntax-comment);
+}
+
+/*
+ * GitHub shows preprocessor directives and negation as keywords, and Emacs's
+ * warning face, which marks calls such as error, takes the same red. Org's
+ * TODO keywords, priorities and special keywords such as SCHEDULED: are
+ * keywords too.
+ */
+.markdown-body .src .org-keyword,
+.markdown-body .src .org-preprocessor,
+.markdown-body .src .org-negation-char,
+.markdown-body .src .org-warning,
+.markdown-body .src .org-org-special-keyword,
+.markdown-body .src .org-org-todo,
+.markdown-body .src .org-org-priority,
+.markdown-body .src .org-org-checkbox-statistics-todo {
+  color: var(--color-prettylights-syntax-keyword);
+}
+
+/* GitHub shows docstrings as strings. */
+.markdown-body .src .org-string,
+.markdown-body .src .org-doc {
+  color: var(--color-prettylights-syntax-string);
+}
+
+/* The groups of a regular expression inside a string, bold as GitHub shows them. */
+.markdown-body .src .org-regexp-grouping-backslash,
+.markdown-body .src .org-regexp-grouping-construct {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-string-regexp);
+}
+
+/* GitHub gives built-in functions, operators and inline code the constant colour. Org's tags take it too. */
+.markdown-body .src .org-constant,
+.markdown-body .src .org-builtin,
+.markdown-body .src .org-operator,
+.markdown-body .src .org-org-code,
+.markdown-body .src .org-org-verbatim,
+.markdown-body .src .org-org-tag {
+  color: var(--color-prettylights-syntax-constant);
+}
+
+/* The names of functions and types where they are defined. */
+.markdown-body .src .org-function-name,
+.markdown-body .src .org-type {
+  color: var(--color-prettylights-syntax-entity);
+}
+
+.markdown-body .src .org-variable-name {
+  color: var(--color-prettylights-syntax-variable);
+}
+
+/* Headings: Org's title and headlines, and the file names at the top of a diff. */
+.markdown-body .src .org-org-document-title,
+.markdown-body .src .org-org-document-info,
+.markdown-body .src [class^="org-org-level-"],
+.markdown-body .src .org-diff-header,
+.markdown-body .src .org-diff-file-header {
+  color: var(--color-prettylights-syntax-markup-heading);
+}
+
+.markdown-body .src .org-org-document-title,
+.markdown-body .src [class^="org-org-level-"],
+.markdown-body .src .org-diff-file-header {
+  font-weight: bold;
+}
+
+/* Org's dates and footnote references are underlined, as Emacs shows them. */
+.markdown-body .src .org-org-date,
+.markdown-body .src .org-org-footnote {
+  color: var(--color-prettylights-syntax-constant-other-reference-link);
+  text-decoration: underline;
+}
+
+.markdown-body .src .org-org-done,
+.markdown-body .src .org-org-checkbox-statistics-done {
+  color: var(--color-prettylights-syntax-markup-inserted-text);
+}
+
+.markdown-body .src .org-org-checkbox {
+  color: var(--color-prettylights-syntax-markup-list);
+}
+
+/* Emphasis inside an Org block, and a description list's terms, which Emacs shows bold. */
+.markdown-body .src .org-bold,
+.markdown-body .src .org-org-list-dt {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-markup-bold);
+}
+
+.markdown-body .src .org-italic {
+  font-style: italic;
+  color: var(--color-prettylights-syntax-markup-italic);
+}
+
+.markdown-body .src .org-underline {
+  text-decoration: underline;
+}
+
+/* A diff's added and removed lines, on GitHub's green and red, and its hunk headers. */
+.markdown-body .src .org-diff-added,
+.markdown-body .src .org-diff-indicator-added {
+  color: var(--color-prettylights-syntax-markup-inserted-text);
+  background-color: var(--color-prettylights-syntax-markup-inserted-bg);
+}
+
+.markdown-body .src .org-diff-removed,
+.markdown-body .src .org-diff-indicator-removed {
+  color: var(--color-prettylights-syntax-markup-deleted-text);
+  background-color: var(--color-prettylights-syntax-markup-deleted-bg);
+}
+
+.markdown-body .src .org-diff-hunk-header,
+.markdown-body .src .org-diff-function {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-meta-diff-range);
+}

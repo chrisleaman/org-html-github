@@ -1,0 +1,127 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Code blocks
+#+OPTIONS: toc:nil
+
+Saltmarsh is an invented tool that reads tide tables. Its source blocks show
+GitHub's syntax colours, which follow light and dark mode. Point at a block,
+or move to it with the Tab key, to see its language and a button that copies
+its code.
+
+* Python
+
+A captioned block with line numbers. The copy button leaves the numbers out.
+
+#+CAPTION: Reading a station file
+#+begin_src python -n
+from dataclasses import dataclass
+
+@dataclass
+class Tide:
+    """One high or low water at a station."""
+    time: str
+    height: float = 0.0
+
+    def is_high(self, datum: float) -> bool:
+        # Heights are relative to chart datum.
+        if not self.time:
+            return False
+        print(len(self.time), "metres", None)
+        return self.height > datum
+#+end_src
+
+* Emacs Lisp
+
+#+begin_src emacs-lisp
+;;; saltmarsh.el --- Read tide tables  -*- lexical-binding: t; -*-
+(require 'cl-lib)
+
+(defcustom saltmarsh-station "North Spit"
+  "The station to use when none is given."
+  :type 'string)
+
+(defun saltmarsh-next-tide (station &optional days)
+  "Return the next tide at STATION, looking DAYS ahead."
+  (let ((pattern "\\(high\\|low\\) water"))
+    (unless (stringp station)
+      (error "Not a station: %S" station))
+    (when (string-match pattern station)
+      (list (match-string 1 station) (or days 1)))))
+#+end_src
+
+* Org
+
+#+begin_src org
+,#+TITLE: Tide log
+,#+AUTHOR: Saltmarsh
+,#+OPTIONS: toc:nil
+
+,* TODO [#A] Check the gauge at North Spit                         :field:
+SCHEDULED: <2026-03-11 Wed>
+:PROPERTIES:
+:STATION: North Spit
+:END:
+,** DONE Read the morning table [2/2]
+- [X] High water
+- [X] Low water
+,** Read the evening table [0/1]
+- [ ] Low water
+,*** Notes
+- Datum :: Heights are relative to chart datum.
+- Words can be *bold*, /italic/, _underlined_, =verbatim= or ~code~.[fn:1]
+
+,#+begin_example
+06:12  2.1 m
+,#+end_example
+
+# A comment line.
+[fn:1] A footnote.
+#+end_src
+
+* Shell
+
+#+begin_src sh
+# Print two days of tides for each station.
+STATIONS="North Spit, Gull Point"
+for day in 1 2; do
+  echo "Day $day: $STATIONS"
+  cd "$HOME/tides" && ./saltmarsh tides --days "$day"
+done
+#+end_src
+
+* C
+
+#+begin_src c
+#include <stdio.h>
+
+/* Print a height in metres. */
+static int print_height(const char *station, double metres) {
+  if (!station)
+    return -1;
+  printf("%s: %.2f m\n", station, metres);
+  return 0;
+}
+#+end_src
+
+* Diff
+
+#+begin_src diff
+--- a/stations.txt
++++ b/stations.txt
+@@ -1,3 +1,3 @@ coast north
+ North Spit
+-Gull Point 10.1
++Gull Point 10.2
+ Heron Creek
+#+end_src
+
+* A block with no language
+
+A block that names no language has no label, but it still has a copy button.
+
+#+begin_src
+High water 06:12 2.1 m
+Low water 12:30 0.4 m
+#+end_src
+
+Inline source blocks, such as src_emacs-lisp[:exports code]{(saltmarsh-next-tide "North Spit")},
+take the same colours.

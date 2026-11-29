@@ -1,0 +1,24 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Code blocks with inline colours
+#+OPTIONS: toc:nil
+#+BIND: org-html-htmlize-output-type inline-css
+
+This page is exported as an Emacs exports it without the htmlize setting that
+the README asks for. Its source blocks hold inline colours from the exporting
+Emacs's own faces, which can clash with the page. The theme's JS removes those
+colours, so the blocks show as plain code.
+
+#+begin_src emacs-lisp
+;; Read a station file into a list of tides.
+(defun saltmarsh-read-station (file)
+  "Return the tides in FILE, one per line."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (split-string (buffer-string) "\n" t)))
+#+end_src
+
+#+begin_src python
+def mean_range(tides: list[float]) -> float:
+    """Return the mean range of TIDES, in metres."""
+    return max(tides) - min(tides) if tides else 0.0
+#+end_src

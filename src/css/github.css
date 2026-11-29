@@ -11,3 +11,5 @@
 @import "./org-page.css";
 @import "./org-baseline.css";
 @import "./org-toc.css";
+@import "./org-syntax.css";
+@import "./org-code.css";
