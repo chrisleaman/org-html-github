@@ -240,8 +240,8 @@ Every table with a header row sorts. A table with no horizontal rule under
 its first row has no header row, so it does not sort. When a table has more
 than one line above its first rule, only the first line sorts, and the lines
 under it stay as they are. To stop a table that has a header row from
-sorting, mark it `plain`, which also keeps it without a search box (see
-[Searching tables](#searching-tables)):
+sorting, mark it `plain`, which also keeps it without a search box or column
+filters (see [Searching tables](#searching-tables)):
 
 ```org
 #+ATTR_HTML: :class plain
@@ -270,7 +270,7 @@ when it changes.
   applied to the sorted rows.
 
 A table with 10 body rows or fewer has no search box. To give a shorter table
-a search box, mark it `filterable`:
+a search box and [column filters](#column-filters), mark it `filterable`:
 
 ```org
 #+ATTR_HTML: :class filterable
@@ -280,12 +280,59 @@ a search box, mark it `filterable`:
 | Reed Hide |      7 |
 ```
 
-To keep a long table without a search box, mark it `plain`, which stops it
-sorting too. A table with no header row never has a search box.
+To keep a long table without a search box or column filters, mark it
+`plain`, which stops it sorting too. A table with no header row never has a
+search box.
 
 ### Column filters
 
-Not built yet: see issue #11.
+A table with a search box also gets a filter for each column. Click
+**Filters**, beside the search box, to open a row of filters under the header
+row, and click it again to close the row. The filters stay on while the row is
+closed, and the button then says how many are on, such as `Filters (2)`.
+
+A row shows only when the search box and every filter match it. The count
+beside the search box says how many rows they leave, and a row group whose
+rows all fail to match hides. Sorting keeps the filters applied.
+
+Each column gets one of two filters:
+
+- **A dropdown** of the column's values, when it has 10 different values or
+  fewer, and no more values than half its rows. A column with 6 values in 12
+  rows gets a dropdown, but a column with 7 values in 12 rows gets a text box.
+  Empty cells are not a value. Pick **All** to turn the filter off.
+- **A text box** in every other column. It shows the rows whose cell holds
+  what you type, in any case, as the search box does.
+
+In a column where most cells that are not empty hold a number, the text box
+also takes a comparison or a range, and its placeholder says `e.g. >100`:
+
+| Type | Shows the rows whose number is |
+|:--|:--|
+| `>100` | more than 100 |
+| `>=100` | 100 or more |
+| `<50` | less than 50 |
+| `<=50` | 50 or less |
+| `10..20` | from 10 to 20, both included |
+
+- **The first number** in a cell is the one tested, so `2 x 300 mm` counts as
+  2. A cell with no number never matches a comparison.
+- **Signs and separators.** A minus sign counts, so `-4` is less than 0, but a
+  dash after a letter does not, so `SR-204` counts as 204. A thousands
+  separator is part of the number, so `1,200` counts as 1200, and you can
+  type `>1,000` or `>1000`.
+- **Spaces** around the sign or the dots do not count, so `> 100` and
+  `10 .. 20` work too. The ends of a range can come in either order.
+- **Anything else** matches as text. `10` finds `100` and `101`, and `=12`
+  finds only a cell that holds `=12`.
+
+From the keyboard, Tab moves from the search box to the Filters button, and
+Enter or Space opens and closes the row. The filters come after the header
+cells in the tab order. A screen reader names each filter for its column,
+such as "Filter Stock", and says whether the row is open.
+
+Opening the row can widen narrow columns, so that each filter has room to
+show what you type.
 
 ### Checkboxes
 
