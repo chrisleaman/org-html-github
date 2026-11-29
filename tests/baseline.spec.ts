@@ -142,6 +142,17 @@ test('table cells align as the Org table says, header cells too', async ({ page 
   for (const { org, css: textAlign } of alignments) expect(textAlign).toBe(org);
 });
 
+test('a heavier rule separates a table\'s row groups, and none sits above the first group', async ({ page }) => {
+  // Each horizontal rule inside an Org table starts a new <tbody>.
+  const groups = page.locator('table tbody');
+  await expect(groups).toHaveCount(2);
+  expect(await css(groups.first(), 'border-top-style')).toBe('none');
+  const second = groups.nth(1);
+  expect(await css(second, 'border-top-style')).toBe('solid');
+  expect(await css(second, 'border-top-width')).toBe('2px');
+  expect(await css(second, 'border-top-color')).toBe(await upstreamColour(page, '--borderColor-default'));
+});
+
 test.describe('blocks', () => {
   test('an example block looks like a source block', async ({ page }) => {
     const example = page.locator('pre.example');

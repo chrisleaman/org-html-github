@@ -25,12 +25,16 @@ survey point on the drawings.
 
 * Tables
 
+A rule inside an Org table splits its rows into groups. Here it parts the
+points on the north arm of the breakwater from those on the south arm.
+
 #+CAPTION: Readings at the four survey points.
 | Point | Depth (m) | Bed     | Checked |
 |-------+-----------+---------+---------|
 | <l>   | <r>       | <l>     | <c>     |
 | A     |       2.4 | Sand    | yes     |
 | B     |      11.0 | Shingle | no      |
+|-------+-----------+---------+---------|
 | C     |      -0.6 | Rock    | yes     |
 | D     |       5.3 | Mud     | yes     |
 

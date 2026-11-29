@@ -77,6 +77,15 @@
   text-align: center;
 }
 
+/*
+ * Each horizontal rule inside an Org table starts a new row group, a <tbody>.
+ * Markdown has no row groups, so a heavier line in the cell border colour
+ * marks where one ends. With collapsed borders the wider line wins.
+ */
+.markdown-body table tbody + tbody {
+  border-top: 2px solid var(--borderColor-default);
+}
+
 .markdown-body .underline {
   text-decoration: underline;
 }
