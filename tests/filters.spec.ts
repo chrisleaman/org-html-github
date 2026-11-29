@@ -254,7 +254,7 @@ test.describe('on the filters page', () => {
     const rows = await numbers.locator('tbody tr').evaluateAll((trs) => trs.map(
       (tr) => [...(tr as HTMLTableRowElement).cells].map((cell) => cell.textContent!.trim()),
     ));
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(10);
     // A range from a number to itself finds the cells that count as it.
     for (const [label, , countsAs] of rows) {
       await filter(numbers, 'Cell').fill(`${countsAs}..${countsAs}`);
@@ -274,6 +274,12 @@ test.describe('on the filters page', () => {
     // .5 counts as 0.5, but No.5 counts as 5, because a letter comes before its point.
     await expectFiltered(numbers, 'Cell', '<1', [['A minus sign', 'A Unicode minus sign', 'A decimal with no zero']]);
     await expectFiltered(numbers, 'Cell', '.5..1', [['A decimal with no zero', 'A comma before four digits']]);
+    // ...5 counts as 5 too, because a point right after another point starts no number.
+    await expectFiltered(numbers, 'Cell', '5..5', [['A decimal after a letter', 'Three dots before a digit']]);
+    // So 10...20, a range with a dot too many, is no range from 0.2 to 10, and
+    // matches as a substring, as ...5 does.
+    await expectFiltered(numbers, 'Cell', '10...20', [null]);
+    await expectFiltered(numbers, 'Cell', '...5', [['Three dots before a digit']]);
     // 1,2000 counts as 1: a comma separates thousands only before exactly three digits.
     await expectFiltered(numbers, 'Cell', '>1000', [['A thousands separator']]);
   });

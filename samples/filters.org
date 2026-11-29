@@ -75,9 +75,10 @@ and a change such as ~-4~ counts as minus 4.
 * How a number is read
 
 Each row shows a cell and the number that a comparison tests it by. This
-table is marked =:class filterable=, so it has filters although it has only 9
-rows. Its first column has no header, so its filter is named by its place:
-/Filter column 1/.
+table is marked =:class filterable=, so it has filters although it has only
+10 rows. Its first column has no header, so its filter is named by its place:
+/Filter column 1/. Org exports three dots as an ellipsis, so the cell that
+must hold three dots is verbatim text.
 
 #+ATTR_HTML: :class filterable
 |                            | Cell       | Counts as |
@@ -89,5 +90,6 @@ rows. Its first column has no header, so its filter is named by its place:
 | A plus sign                | +12        |        12 |
 | A decimal with no zero     | .5         |       0.5 |
 | A decimal after a letter   | No.5       |         5 |
+| Three dots before a digit  | =...5=     |         5 |
 | A thousands separator      | 1,200      |      1200 |
 | A comma before four digits | 1,2000     |         1 |
