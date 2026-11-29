@@ -218,6 +218,29 @@ test('a ToC that a #+TOC: keyword puts in a section stays a plain list', async (
   await expect(toc.locator('a').first()).toHaveCSS('display', 'inline');
 });
 
+test('on a page with #+TOC: keywords too, only the setup file\'s ToC becomes the sidebar', async ({ page, openSample }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openSample('toc-keyword');
+  // Org gives each ToC its own id, and the keywords' ToCs take
+  // table-of-contents first. The setup file's ToC still comes first, right
+  // after the title. One keyword's ToC is also a direct child of the content.
+  const [main, ...keywords] = await page.locator('nav[role="doc-toc"]').all();
+  expect(await main.getAttribute('id')).not.toBe('table-of-contents');
+  expect(await main.evaluate((nav) => nav.previousElementSibling?.matches('#content > header'))).toBe(true);
+  expect(await keywords[0].evaluate((nav) => nav.parentElement?.id)).toBe('content');
+  expect(await keywords[1].evaluate((nav) => nav.parentElement?.matches('.outline-text-2'))).toBe(true);
+
+  await expect(main).toHaveCSS('position', 'sticky');
+  expect(await main.boundingBox()).toMatchObject({ x: 20, width: 260 });
+  expect(await page.locator('#content').boundingBox()).toMatchObject({ x: 280, width: 980 });
+  for (const keyword of keywords) {
+    await expect(keyword).toHaveCSS('position', 'static');
+    expect((await keyword.boundingBox())!.x).toBeGreaterThan(280);
+    await expect(keyword.locator('ul').first()).toHaveCSS('list-style-type', 'disc');
+    await expect(keyword.locator('a').first()).toHaveCSS('display', 'inline');
+  }
+});
+
 for (const viewport of [1012, 1280]) {
   test(`at ${viewport}px a browser without :has() keeps the inline ToC`, async ({ page, openSample }) => {
     // Serve the built CSS with every :has() renamed to a pseudo-class that no

@@ -85,7 +85,9 @@ down to level 3, because the setup file sets `toc:3`.
 - **Inline.** On a narrower screen, and in print, the table of contents sits
   open between the title and the text, where Org puts it.
 
-The layout is CSS only, so the links work without JS.
+The layout is CSS only, so the links work without JS. Only the table of
+contents that the setup file turns on becomes the sidebar. One that a `#+TOC:`
+keyword places in the text stays there as a list.
 
 To list all six heading levels, or to have no table of contents, set `toc` in
 the file's own `#+OPTIONS` line, after its `#+SETUPFILE` line. A page with

@@ -1,0 +1,37 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Choir Rehearsal Notes
+
+This page keeps the table of contents that the setup file turns on, which
+becomes the sidebar on a wide screen. It also has two =#+TOC:= keywords, one
+before the first heading and one inside a section, and both of those stay in
+the text as lists. The choir is invented.
+
+#+TOC: headlines 1
+
+* Rehearsals
+
+Rehearsals are on Tuesday evenings in the village hall.
+
+** Warming up
+
+Each rehearsal starts with ten minutes of breathing and scales.
+
+** Learning a new piece
+
+New pieces are learnt one section at a time, each voice part on its own
+first.
+
+* Concerts
+
+The choir sings two concerts a year. The keyword below lists every heading on
+the page, two levels deep.
+
+#+TOC: headlines 2
+
+** Spring concert
+
+The spring concert is in the market hall in April.
+
+** Winter concert
+
+The winter concert is in the church in December.
