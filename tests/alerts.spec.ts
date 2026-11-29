@@ -90,14 +90,17 @@ function describeGitHubAlert(alert: Locator) {
 
 /**
  * Replaces an Org block with GitHub's markup for the alert, holding the same
- * content, as github.com renders `> [!NOTE]` in a README. The GitHub alert
- * takes the block's place in the page, so both render at the same sub-pixel
- * position. Returns the new element.
+ * content, as github.com renders `> [!NOTE]` in a README. GitHub wraps a code
+ * block's <pre> in div.highlight where ox-html uses div.org-src-container, so
+ * the content takes GitHub's wrapper. The GitHub alert takes the block's place
+ * in the page, so both render at the same sub-pixel position. Returns the new
+ * element.
  */
 async function swapInGitHubAlert(page: Page, block: Locator, { type, title, octicon, path }: Alert) {
   const id = `github-${await block.evaluate((element) => element.id)}`;
   await block.evaluate((element, markup) => {
-    element.outerHTML = markup.replace('CONTENT', element.innerHTML);
+    const content = element.innerHTML.replaceAll('<div class="org-src-container">', '<div class="highlight">');
+    element.outerHTML = markup.replace('CONTENT', content);
   }, [
     `<div id="${id}" class="markdown-alert markdown-alert-${type}">`,
     `<p class="markdown-alert-title"><svg class="octicon octicon-${octicon} mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="${path}"></path></svg>${title}</p>`,
@@ -179,6 +182,19 @@ test('each alert type has its own colour and icon', async ({ page, openSample })
     return `${getComputedStyle(block).borderLeftColor} ${getComputedStyle(block, '::after').maskImage}`;
   }), alerts.map(({ type }) => type));
   expect(new Set(looks).size).toBe(alerts.length);
+});
+
+test('the last element of each alert sits on its bottom padding, a code block too', async ({ page, openSample }) => {
+  await openSample('alerts');
+  const gaps = await page.locator('#content div:is(.note, .tip, .important, .warning, .caution, .CAUTION)').evaluateAll((blocks) => blocks.map((block) => {
+    const last = block.lastElementChild as HTMLElement;
+    const style = getComputedStyle(block);
+    const contentBottom = block.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom);
+    return { last: last.className || last.localName, gap: contentBottom - last.getBoundingClientRect().bottom };
+  }));
+  // ox-html wraps a code block's <pre> in a div, so the pre's own margin is not the alert's last child's.
+  expect(gaps.map(({ last }) => last), 'the sample page ends an alert with a code block').toContain('org-src-container');
+  for (const { last, gap } of gaps) expect(gap, `the space under the last ${last}`).toBeCloseTo(0);
 });
 
 test('a div that is not one of the five alerts stays plain', async ({ page, openSample }) => {

@@ -27,6 +27,14 @@
   margin-bottom: 0;
 }
 
+/*
+ * ox-html wraps a code block's <pre> in a div, and the pre's own bottom margin
+ * would show through that div. GitHub's wrapper zeroes it, so this does too.
+ */
+.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])>.org-src-container:last-child>pre:last-child {
+  margin-bottom: 0;
+}
+
 /* The title: GitHub's title paragraph, with room for the icon and its 8px gap. */
 .markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])::before {
   display: block;

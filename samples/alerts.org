@@ -39,9 +39,12 @@ An alert holds whatever a section can:
 
 - a list, with =code=, *bold* and /italic/ text;
 - a [[https://example.com/driftwood][link to the project page]];
-- a second item.
+- and a code block, which ends this alert on its bottom padding, as on
+  GitHub.
 
-Its last paragraph sits on the bottom padding, as on GitHub.
+#+begin_src sh
+driftwood sort --survey north-cove-2026-03-14
+#+end_src
 #+end_tip
 
 * A block name in capitals
