@@ -5,15 +5,20 @@
  * org-keyword, and in an Org block, Org's own org-level-1 face becomes
  * org-org-level-1. Each class here takes one of the upstream
  * --color-prettylights-syntax-* colours, which GitHub gives its own code, so
- * code follows light and dark mode.
+ * code follows light and dark mode. Links inside an Org block take the
+ * upstream link colour.
  *
- * The classes are the standard font-lock faces, Org's faces and diff-mode's
- * faces. A face with no rule here, such as one that only one other mode uses,
- * shows in the text colour. Emacs tokenises more coarsely than GitHub's
- * grammars, so each face takes the colour that GitHub gives most of what the
- * face marks, and the result is close to GitHub's but not identical.
- * samples/code.org shows every class, and tests/code.spec.ts checks that it
- * does.
+ * The classes are the font-lock faces that Emacs's own major modes use
+ * (comments, strings, docstrings, keywords, built-ins, constants, operators,
+ * function, variable and type names, preprocessor directives, negation,
+ * warnings and regexp groups), Org's faces and diff-mode's faces. A face with
+ * no rule here shows in the text colour: for now that includes the faces
+ * that only tree-sitter modes use, such as org-function-call, org-number and
+ * org-property-name, and the faces that only one other mode uses. Emacs
+ * tokenises more coarsely than GitHub's grammars, so each face takes the
+ * colour that GitHub gives most of what the face marks, and the result is
+ * close to GitHub's but not identical. samples/code.org shows every class,
+ * and tests/code.spec.ts checks that it does.
  *
  * Inline source blocks, src_lang{...}, carry the same classes, so every rule
  * is scoped to .src, which both kinds of block carry. Nothing outside code
@@ -101,6 +106,12 @@
 .markdown-body .src .org-org-date,
 .markdown-body .src .org-org-footnote {
   color: var(--color-prettylights-syntax-constant-other-reference-link);
+  text-decoration: underline;
+}
+
+/* A link inside an Org block, in the upstream link colour, underlined so that it reads as a link inside code. */
+.markdown-body .src .org-org-link {
+  color: var(--fgColor-accent);
   text-decoration: underline;
 }
 

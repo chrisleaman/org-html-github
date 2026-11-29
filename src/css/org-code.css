@@ -81,12 +81,30 @@
   outline-offset: -2px;
 }
 
-/* For two seconds after a copy, the button shows a tick in the success colour. */
+/* For two seconds after a copy, the button shows a tick in the success colour, or a cross in the danger colour when the copy failed. */
 .markdown-body .code-copy.copied {
   color: var(--fgColor-success);
   border-color: var(--borderColor-success-emphasis);
 }
 
+.markdown-body .code-copy.failed {
+  color: var(--fgColor-danger);
+  border-color: var(--borderColor-danger-emphasis);
+}
+
 .markdown-body .code-copy svg {
   display: block;
+}
+
+/* The status that a screen reader announces after a copy, kept off the screen as GitHub keeps its own. */
+.markdown-body .code-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

@@ -194,6 +194,7 @@ test.describe('language label', () => {
     expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
     await expect(page.locator('.code-language')).toHaveCount(6);
     await expect(page.locator('.code-copy')).toHaveCount(0);
+    await expect(page.getByRole('status')).toHaveCount(0);
   });
 });
 
@@ -204,32 +205,73 @@ test.describe('copy button', () => {
     await expect(page.locator('.code-frame .code-copy')).toHaveCount(7);
   });
 
-  test('it copies the block\'s code, without its line numbers, and shows that it did for two seconds', async ({ page }) => {
+  test('it is named for the block\'s language, or for code when the block names none', async ({ page }) => {
+    await openSecureSample(page, 'code');
+    const names = await page.locator('.code-copy').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
+    expect(names).toEqual([
+      'Copy python code', 'Copy emacs-lisp code', 'Copy org code', 'Copy sh code', 'Copy c code', 'Copy diff code', 'Copy code',
+    ]);
+  });
+
+  test('it copies the block\'s code, without its line numbers, and says so for two seconds', async ({ page }) => {
     await page.clock.install();
     await openSecureSample(page, 'code');
     const python = page.locator('.code-frame', { has: page.locator('pre.src-python') });
     const button = python.getByRole('button');
-    await expect(button).toHaveAccessibleName('Copy code');
+    const status = python.getByRole('status');
+    await expect(status).toHaveText('');
 
     await python.hover();
     await button.click();
     await expect.poll(() => clipboard(page)).toBe(orgSource('code', 'python'));
-    await expect(button).toHaveAccessibleName('Copied');
+    await expect(status).toHaveText('Copied');
     await expect(button).toHaveClass('code-copy copied');
+    await expect(button).toHaveAccessibleName('Copy python code');
 
     await page.clock.runFor(2000);
-    await expect(button).toHaveAccessibleName('Copy code');
+    await expect(status).toHaveText('');
     await expect(button).toHaveClass('code-copy');
   });
 
-  test('it copies an Org block as the Org file shows it', async ({ page }) => {
+  test('a copy that fails says so for two seconds', async ({ page }) => {
+    await page.clock.install();
+    await openSecureSample(page, 'code');
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'));
+    });
+    const python = page.locator('.code-frame', { has: page.locator('pre.src-python') });
+    const button = python.getByRole('button');
+    const status = python.getByRole('status');
+
+    await python.hover();
+    await button.click();
+    await expect(status).toHaveText('Copy failed');
+    await expect(button).toHaveClass('code-copy failed');
+
+    await page.clock.runFor(2000);
+    await expect(status).toHaveText('');
+    await expect(button).toHaveClass('code-copy');
+  });
+
+  test('the status is kept off the screen', async ({ page }) => {
+    await openSecureSample(page, 'code');
+    const box = await page.getByRole('status').first().boundingBox();
+    expect(box).toMatchObject({ width: 1, height: 1 });
+  });
+
+  test('it copies an Org block as the block shows it', async ({ page }) => {
     await openSecureSample(page, 'code');
     const org = page.locator('.code-frame', { has: page.locator('pre.src-org') });
     await org.hover();
     await org.getByRole('button').click();
     // The Org file escapes the lines that start with * or #+ with a comma,
-    // which the export drops.
-    await expect.poll(() => clipboard(page)).toBe(orgSource('code', 'org').replace(/^,(?=\*|#\+)/gm, ''));
+    // which the export drops. Org hides a link's brackets and target in an
+    // Org buffer, and htmlize leaves hidden text out, so the block shows a
+    // link as its description alone.
+    const shown = orgSource('code', 'org')
+      .replace(/^,(?=\*|#\+)/gm, '')
+      .replace(/\[\[[^\]]+\]\[([^\]]+)\]\]/g, '$1');
+    await expect.poll(() => clipboard(page)).toBe(shown);
   });
 
   test('it is reached with the keyboard, shows on focus and copies on Enter', async ({ page }) => {
@@ -260,7 +302,7 @@ test.describe('copy button', () => {
       await frame.hover();
       await expect(frame).toHaveScreenshot(`toolbar-${colorScheme}.png`);
       await frame.getByRole('button').click();
-      await expect(frame.getByRole('button')).toHaveAccessibleName('Copied');
+      await expect(frame.getByRole('status')).toHaveText('Copied');
       await expect(frame).toHaveScreenshot(`copied-${colorScheme}.png`);
     });
   }

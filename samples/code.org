@@ -71,6 +71,8 @@ SCHEDULED: <2026-03-11 Wed>
 ,*** Notes
 - Datum :: Heights are relative to chart datum.
 - Words can be *bold*, /italic/, _underlined_, =verbatim= or ~code~.[fn:1]
+- The tables come from [[https://example.com/saltmarsh][the project page]].
+
 ,#+begin_example
 06:12  2.1 m
 ,#+end_example
