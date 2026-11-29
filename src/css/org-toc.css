@@ -1,0 +1,82 @@
+/*
+ * The table of contents (decisions 5 and 10, Routine choices Q17).
+ *
+ * ox-html puts its ToC, <nav id="table-of-contents">, inside the content,
+ * between the title and the text. Below 1012px it stays there as the inline
+ * ToC, open, styled as the upstream CSS styles any heading and list.
+ *
+ * From 1012px, GitHub's own large breakpoint, it becomes the sidebar ToC: a
+ * 260px column left of the content column, with the pair of columns centred
+ * together. The pair is up to 1240px wide (260px + 980px), so below 1240px
+ * the content column narrows to fit. The sidebar is sticky and never taller
+ * than the screen, and it scrolls on its own when its list is longer. Print
+ * keeps the inline ToC.
+ *
+ * A page without a ToC (toc:nil) matches none of these rules, and keeps the
+ * single centred column of org-page.css. The layout needs no JS.
+ */
+@media screen and (min-width: 1012px) {
+  /*
+   * The content column, and the header and footer that share it, start 260px
+   * after the left edge of the centred pair, which is at 50% - 620px. Below
+   * 1240px the pair fills the window, so the column starts at 260px.
+   */
+  body:has(> .markdown-body > #table-of-contents) :is(.markdown-body, #preamble, #postamble) {
+    margin-right: auto;
+    margin-left: max(260px, 50% - 360px);
+  }
+
+  /*
+   * The sidebar is a float pulled left out of the content column, past its
+   * 45px padding, into the 260px that the column's margin leaves. Its right
+   * margin gives it an outer width of zero, so it takes no room from the
+   * text beside it. Its top padding keeps the list off the top of the screen
+   * once it sticks, and its negative top margin cancels that padding before
+   * then, so that the list starts level with the text.
+   */
+  .markdown-body > #table-of-contents {
+    position: sticky;
+    top: 0;
+    float: left;
+    box-sizing: border-box;
+    width: 260px;
+    max-height: 100vh;
+    margin: -24px 45px 0 -305px;
+    padding: 24px 16px;
+    overflow-y: auto;
+    font-size: 14px;
+    scrollbar-width: thin;
+  }
+
+  .markdown-body > #table-of-contents > h2 {
+    margin: 0;
+    padding: 0 8px 8px;
+    font-size: 14px;
+    border-bottom: 0;
+  }
+
+  #table-of-contents ul {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  #table-of-contents ul ul {
+    padding-left: 16px;
+  }
+
+  #table-of-contents li + li {
+    margin-top: 0;
+  }
+
+  #table-of-contents a {
+    display: block;
+    padding: 4px 8px;
+    color: var(--fgColor-default);
+    border-radius: 6px;
+  }
+
+  #table-of-contents a:hover {
+    text-decoration: none;
+    background-color: var(--bgColor-neutral-muted);
+  }
+}

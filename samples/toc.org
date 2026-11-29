@@ -1,0 +1,222 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Plot Holder's Handbook
+
+This handbook is for plot holders at Brackenfold Allotments, an invented site
+that exists only to fill this sample page. The page is long enough that its
+table of contents is taller than the screen. It has headings at all six
+levels, and the table of contents lists the first three.
+
+* Welcome
+
+Brackenfold has sixty plots on a south-facing slope, with a shared shed, two
+water troughs and a car park by the gate.
+
+** About the site
+
+The site opened on an old orchard, and a few of the original apple trees still
+stand along the top path.
+
+*** Opening hours
+
+The gate opens at dawn and locks at dusk. Plot holders have a key, so they can
+stay later in summer.
+
+*** Finding your plot
+
+Each plot has a number on a post at its south-west corner. Odd numbers are on
+the left of the main path.
+
+** Who runs the site
+
+The site is run by its members, through a committee that they elect each
+spring.
+
+*** The committee
+
+Five members sit on the committee for two years each. Its minutes are pinned
+inside the shared shed.
+
+*** Volunteers
+
+Anyone can help on a work day. Volunteers keep the paths clear and the hedges
+trimmed.
+
+* Your plot
+
+A full plot is ten metres by twenty-five. Half plots and raised beds are also
+available.
+
+** Taking on a plot
+
+New members start on the waiting list and are offered the next free plot that
+suits them.
+
+*** The waiting list
+
+The list is kept in order of the date each person joined it. A place on the
+list costs nothing.
+
+*** Plot sizes
+
+Full plots suit a household that eats a lot of vegetables. A half plot is
+enough for most first-time growers.
+
+*** Rent and deposits
+
+Rent is due each April. A new plot holder also pays a small deposit, returned
+when the plot is handed back in good order.
+
+** Looking after your plot
+
+At least three-quarters of each plot should be under cultivation from May to
+September.
+
+*** Weeds
+
+Keep weeds from setting seed, because they spread to the plots next door.
+
+*** Paths and edges
+
+The path beside your plot is yours to mow. Keep it wide enough for a
+wheelbarrow.
+
+*** Sheds and greenhouses
+
+A plot may have one shed and one greenhouse. Ask the committee before you
+build either.
+
+**** Shed sizes
+
+A shed may be up to two metres by two and a half, and no taller than two and a
+half metres.
+
+***** Shed roofs
+
+A shed roof slopes away from the path, so that rain does not run onto it.
+
+****** Roof felt
+
+Nail roof felt along its edges, and replace it when it cracks. This level-6
+heading is the deepest that the page uses.
+
+* Growing
+
+The soil on the upper plots is light and drains fast. The lower plots hold
+water into late spring.
+
+** Planning the year
+
+A simple plan made in winter saves work in spring.
+
+*** Crop rotation
+
+Grow each family of crops in a different bed each year, so that pests and
+diseases cannot build up.
+
+*** Sowing calendar
+
+Broad beans go in during autumn, potatoes in early spring, and tender crops
+once the last frost has passed.
+
+** Soil
+
+Good soil holds water and air together. Add organic matter every year.
+
+*** Compost
+
+Every plot has room for a compost bin. Mix green waste with brown waste such
+as cardboard.
+
+*** Manure
+
+The society orders a load of manure each autumn. Let it rot for a year before
+you dig it in.
+
+*** Mulch
+
+A layer of mulch keeps weeds down and holds water in the soil through the
+summer.
+
+** Pests
+
+Most pests can be kept down without sprays.
+
+*** Slugs and snails
+
+Go out with a torch on a damp evening, and collect them by hand.
+
+*** Birds
+
+Net brassicas and soft fruit, and check the nets each week for gaps.
+
+* Water
+
+Water from the troughs is shared, so use it with care in dry weeks.
+
+** The water troughs
+
+The troughs fill from the mains through a float valve.
+
+*** Opening the troughs
+
+The water is turned on in April and off in October, before the first hard
+frost.
+
+*** Hoses
+
+Hoses are not allowed at the troughs. Fill a watering can instead.
+
+** Saving water
+
+Every litre saved is a litre for the plot next door.
+
+*** Water butts
+
+A butt under a shed roof fills quickly in spring.
+
+*** Watering in the evening
+
+Water in the evening, when less of it is lost to the sun.
+
+* Shared tools
+
+The shared shed holds tools that members can borrow.
+
+** Borrowing tools
+
+Write your name and plot number in the book when you take a tool.
+
+*** The tool store
+
+The large tools hang on the back wall. Small tools are in the labelled boxes.
+
+*** Returning tools
+
+Clean each tool before you return it, and hang it where you found it.
+
+* Events
+
+The society holds two events each year that are open to everyone.
+
+** Open day
+
+The open day is held on the first Saturday in July.
+
+*** The produce show
+
+Members show their best vegetables, fruit and flowers. A visiting grower
+judges each class.
+
+*** The plant sale
+
+Spare seedlings are sold by the gate, and the money pays for new tools.
+
+** Work days
+
+On a work day, members meet at the shed at ten and work on the shared parts of
+the site.
+
+* Leaving your plot
+
+Tell the committee in writing if you want to give up your plot. Leave it clear
+of rubbish, so that the next plot holder can start at once.

@@ -1,0 +1,16 @@
+#+SETUPFILE: ../github.setup
+#+OPTIONS: toc:nil
+#+TITLE: Bell Tower Notice
+
+This page turns the table of contents off with =toc:nil= in its own options
+line, so it keeps a single centred column at every width. The notice is
+invented.
+
+* Ringing practice
+
+Practice moves from Thursday to Wednesday evenings while the tower stairs are
+repaired. New ringers are welcome, and no experience is needed.
+
+* Visiting the tower
+
+The tower is closed to visitors until the repairs are finished.

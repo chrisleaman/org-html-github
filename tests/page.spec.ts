@@ -46,9 +46,11 @@ test('a file beside a sample page in samples/ is answered from there', async ({ 
 });
 
 // The upstream wrapper: up to 980px wide, centred, with 45px padding, and
-// 15px below 768px.
+// 15px below 768px. From 1012px the readme's table of contents becomes a
+// sidebar beside the column, so the wider layouts, and the centred column of
+// a page without a ToC, are in tests/toc.spec.ts.
 const columns = [
-  { viewport: 1280, width: 980, left: 150, padding: 45 },
+  { viewport: 1011, width: 980, left: 15.5, padding: 45 },
   { viewport: 980, width: 980, left: 0, padding: 45 },
   { viewport: 768, width: 768, left: 0, padding: 45 },
   { viewport: 767, width: 767, left: 0, padding: 15 },
@@ -89,8 +91,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await openSample('readme');
     const pixel = (x: number, y: number) => page.screenshot({ clip: { x, y, width: 1, height: 1 } });
-    // A pixel in the column's top padding, which holds nothing but its background.
-    const column = await pixel(160, 20);
+    // A pixel in the column's top padding, which holds nothing but its
+    // background. The column starts at x=280, beside the sidebar ToC.
+    const column = await pixel(300, 20);
     expect(await pixel(20, 20), 'left of the column').toEqual(column);
     expect(await pixel(1270, 20), 'right of the column').toEqual(column);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
