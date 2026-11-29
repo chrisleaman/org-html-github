@@ -187,7 +187,35 @@ column at every width.
 
 ### Section highlight
 
-Not built yet: see issue #8.
+In the sidebar, the table of contents highlights the section on screen. The
+link to that section is semibold, with a grey background and a blue bar to its
+left, and the links to the sections that hold it are semibold too. As the page
+scrolls, the highlight follows. When the highlighted link would leave the
+sidebar, the sidebar scrolls to bring it back to the middle. The page itself
+does not move.
+
+- **Which section.** It is the section whose heading is in the upper quarter
+  of the screen, or else the section whose heading last scrolled past the top.
+  A heading deeper than the table of contents lists, such as a level-4 heading
+  with `toc:3`, highlights the nearest section that the table of contents
+  lists.
+- **The end of the page.** The last few sections of a page never reach the
+  top of the screen. Near the bottom of the page, the highlight moves ahead of
+  the top of the screen, so that each of them gets its turn, and then the
+  footnotes. The footnotes are in no section that the table of contents lists,
+  so while they are highlighted, no link is.
+- **Links.** A click on a link to a place in the page highlights that place's
+  section at once. The highlight stays there while the page scrolls to it,
+  smoothly or not, and until the page scrolls again. A page opened at a `#`
+  link highlights that section in the same way. The theme itself does not
+  turn on smooth scrolling.
+- **Pages that change.** When an image loads, the sections below it move, and
+  the highlight follows them without a scroll.
+
+The highlight is about 1 KB of the theme's own JS, with no library. It marks
+the highlighted link with `aria-current="location"`, so a screen reader can
+announce it, in the inline table of contents too. The inline table of
+contents shows no highlight. Without JS, the table of contents is plain links.
 
 ### Sorting tables
 
