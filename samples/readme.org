@@ -1,0 +1,72 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Saltmarsh
+
+Saltmarsh is an invented command-line tool that reads tide tables and prints
+the next high and low water for a station. It exists only to fill this sample
+page, which should read like a project README on GitHub.
+
+Text can be *bold*, /italic/, _underlined_, +struck through+, =verbatim= or
+~code~. Words such as tide_height and low_water_mark stay as typed, and a
+link goes to [[https://example.com/saltmarsh][the project page]].
+
+* Installation
+
+Download the archive, unpack it and put the =saltmarsh= program on your path:
+
+#+begin_src sh
+tar -xzf saltmarsh-1.4.0.tar.gz
+cd saltmarsh-1.4.0
+./saltmarsh --version
+#+end_src
+
+* Usage
+
+1. Pick a station from the list that =saltmarsh stations= prints.
+2. Ask for the tides at that station:
+   #+begin_src sh
+   saltmarsh tides --station "North Spit" --days 2
+   #+end_src
+3. Read the table it prints, one row per high or low water.
+
+** Reading a station file
+
+A station file holds one tide per line: the time, the height in metres, and
+whether it is a high or a low.
+
+*** Station file format
+
+- Times are local to the station.
+- Heights are relative to chart datum, so a low tide can be negative.
+- Lines that start with =#= are comments.
+
+**** Comments in a station file
+
+A level-4 heading still exports as a heading, but the table of contents stops
+at level 3.
+
+* Configuration
+
+Saltmarsh reads =saltmarsh.toml= from the current folder.
+
+| Key           | Default    | Meaning                                |
+|---------------+------------+----------------------------------------|
+| =station=     | North Spit | Station used when none is given        |
+| =days=        | 1          | Days of tides to print                 |
+| =units=       | metres     | Height units: =metres= or =feet=       |
+| =time_format= | 24h        | Clock style for printed times          |
+
+* Contributing
+
+#+begin_quote
+Small changes with a clear reason are the easiest to review.
+#+end_quote
+
+- Open an issue first for anything larger than a typo.
+  - Say which station file shows the problem.
+  - Attach the output of =saltmarsh --version=.
+- Keep each pull request to one change.
+
+* Licence
+
+Saltmarsh is invented. This sample page is part of the theme and shares its
+licence.
