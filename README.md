@@ -148,9 +148,10 @@ theme's CSS and JS on jsDelivr.
 The tests read that jsDelivr prefix from `github.setup`: it is the folder of
 the `dist/github.css` link. Playwright answers every request under the prefix
 from local `dist/`, so the tests check the files you just built. It serves the
-sample pages from `http://samples.test/`, answered from `out/samples/`. Any
-other request is blocked and fails the test, and so does a request for a file
-that `dist/` does not have.
+sample pages from `http://samples.test/`, answered from `out/samples/`. A file
+that the export did not write, such as an image beside a sample page, is
+answered from `samples/`. Any other request is blocked and fails the test, and
+so does a request for a file that `dist/` does not have.
 
 `just test` starts Chromium as a Playwright server in
 `mcr.microsoft.com/playwright:v<version>-noble`, where `<version>` is the
@@ -191,9 +192,17 @@ features built in parallel do not edit the same lines:
   `./fixtures`, and open the page with `openSample('<feature>')`.
 - **Baselines:** run `just test-update-screenshots` to make the new page's
   baselines.
+- **After a rebase that touches baselines:** never pick a side in a conflict
+  on a baseline PNG. Other features change the shared sample pages too, so
+  neither side is right. Regenerate the baselines with
+  `just test-update-screenshots`, check that the features already on `main`
+  and your own explain each changed baseline, and commit them.
 
 `.gitattributes` gives both entry files git's union merge, so two branches
-that each add an import line merge without a conflict.
+that each add an import line merge without a conflict. The merge decides the
+order of those lines, so a CSS partial must not depend on where its `@import`
+line sits, and a JS module must not depend on running before or after another
+module.
 
 ### Continuous integration
 
