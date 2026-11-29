@@ -25,11 +25,13 @@
 ;; (decision 7).  Users set the same thing in their own Emacs config.
 (setq org-html-htmlize-output-type 'css)
 
-;; A sample page can set an export variable with #+BIND.
+;; The sample pages that may set an export variable with #+BIND.
 ;; samples/code-inline.org sets org-html-htmlize-output-type back to
-;; inline-css, to export as an Emacs without the setting does.
-;; github.setup never uses #+BIND (decision 2).
-(setq org-export-allow-bind-keywords t)
+;; inline-css, to export as an Emacs without the setting does.  Every
+;; other page ignores #+BIND, as a user's Emacs does by default, so a
+;; #+BIND line in github.setup, which the theme never uses (decision 2),
+;; cannot make the tests pass while it does nothing for users.
+(defconst export-bind-pages '("code-inline"))
 
 ;; In batch mode Emacs has no colour display, so its faces have no
 ;; colours, and htmlize would write inline styles with no colour in them.
@@ -49,8 +51,11 @@
 
 ;; diff-mode refines each hunk by running the diff program, and the
 ;; BusyBox diff in the image cannot write the output that it reads, so a
-;; diff block would stop the export.  Refining only adds word-level
-;; spans inside the added and removed lines.
+;; diff block would stop the export.  A user's Emacs does refine, and
+;; adds org-diff-refine-* spans inside the added and removed lines that
+;; these exports never hold, so the tests never see them.  The theme
+;; gives them no colour of their own, so they take the colour of the
+;; line around them.
 (setq diff-refine nil)
 
 ;; Keep each export the same from run to run and machine to machine, so
@@ -77,7 +82,9 @@
         ;; ox-html makes up ids such as "org1a2b3c4" with `random'.
         ;; Seeding it with the file name gives the same ids every time.
         (random (file-name-nondirectory file))
-        (org-export-to-file 'html target)
+        (let ((org-export-allow-bind-keywords
+               (member (file-name-base file) export-bind-pages)))
+          (org-export-to-file 'html target))
         (kill-buffer))
       (message "Exported %s to %s" file target))))
 
