@@ -1,0 +1,54 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Alerts
+
+Org's =note=, =tip=, =important=, =warning= and =caution= blocks look like
+GitHub's alerts of the same name. Driftwood, the tool on this page, is
+invented: it sorts the photos from a beach survey.
+
+* The five alerts
+
+#+begin_note
+Driftwood reads photos in the order the camera took them, not in the order
+of their file names.
+#+end_note
+
+#+begin_tip
+Name each survey folder after its beach and date, such as
+=north-cove-2026-03-14=, and the reports sort themselves.
+#+end_tip
+
+#+begin_important
+Each survey needs a =survey.toml= file beside its photos before Driftwood
+can read it.
+#+end_important
+
+#+begin_warning
+A photo with no time in its metadata goes to the end of the survey, after
+every photo that has one.
+#+end_warning
+
+#+begin_caution
+=driftwood prune= deletes the photos that it rates as blurred. It cannot
+bring them back.
+#+end_caution
+
+* An alert with more in it
+
+#+begin_tip
+An alert holds whatever a section can:
+
+- a list, with =code=, *bold* and /italic/ text;
+- a [[https://example.com/driftwood][link to the project page]];
+- a second item.
+
+Its last paragraph sits on the bottom padding, as on GitHub.
+#+end_tip
+
+* A block name in capitals
+
+Org reads =#+BEGIN_CAUTION= and =#+begin_caution= as the same block, and the
+theme does too.
+
+#+BEGIN_CAUTION
+This block's name is in capitals.
+#+END_CAUTION

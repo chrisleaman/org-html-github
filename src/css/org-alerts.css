@@ -1,0 +1,120 @@
+/*
+ * Alerts: Org's note, tip, important, warning and caution blocks look like
+ * GitHub's alert of the same name, in CSS only (Routine choices, Q3).
+ *
+ * ox-html exports #+begin_note as <div class="note">, keeping the case the
+ * block name was typed in, so the selectors ignore case. These rules copy the
+ * upstream .markdown-alert rules onto those divs. GitHub's title is a
+ * paragraph holding an Octicon and a word. Here the word is the ::before
+ * box, and the icon is the ::after box, placed over the space left at the
+ * start of the title and painted in the title's colour through a mask.
+ *
+ * The icons are the 16px info, light-bulb, report, alert and stop Octicons
+ * from Octicons 19.43.0. jsDelivr serves dist/github.css on its own, so the
+ * legal comment below carries their notice into it.
+ */
+/*! Alert icons from Octicons (c) GitHub Inc., MIT. See LICENSE. */
+.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i]) {
+  position: relative;
+  padding: var(--base-size-8) var(--base-size-16);
+  margin-bottom: var(--base-size-16);
+  color: inherit;
+  /* Each alert sets the bar's colour below. */
+  border-left: .25em solid;
+}
+
+.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])>:last-child {
+  margin-bottom: 0;
+}
+
+/* The title: GitHub's title paragraph, with room for the icon and its 8px gap. */
+.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])::before {
+  display: block;
+  padding-left: 24px;
+  margin-bottom: var(--base-size-16);
+  font-weight: var(--base-text-weight-medium, 500);
+  line-height: 1;
+}
+
+/* The icon: a 16px Octicon at the start of the title. */
+.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])::after {
+  position: absolute;
+  top: var(--base-size-8);
+  left: var(--base-size-16);
+  width: 16px;
+  height: 16px;
+  content: "";
+  background-color: currentColor;
+  -webkit-mask: var(--org-alert-icon) no-repeat;
+  mask: var(--org-alert-icon) no-repeat;
+}
+
+.markdown-body div[class~="note" i] {
+  --org-alert-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z'/></svg>");
+  border-left-color: var(--borderColor-accent-emphasis);
+}
+
+.markdown-body div[class~="note" i]::before {
+  content: "Note";
+}
+
+.markdown-body div[class~="note" i]::before,
+.markdown-body div[class~="note" i]::after {
+  color: var(--fgColor-accent);
+}
+
+.markdown-body div[class~="tip" i] {
+  --org-alert-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z'/></svg>");
+  border-left-color: var(--borderColor-success-emphasis);
+}
+
+.markdown-body div[class~="tip" i]::before {
+  content: "Tip";
+}
+
+.markdown-body div[class~="tip" i]::before,
+.markdown-body div[class~="tip" i]::after {
+  color: var(--fgColor-success);
+}
+
+.markdown-body div[class~="important" i] {
+  --org-alert-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v9.5A1.75 1.75 0 0 1 14.25 13H8.06l-2.573 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25Zm7 2.25v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'/></svg>");
+  border-left-color: var(--borderColor-done-emphasis);
+}
+
+.markdown-body div[class~="important" i]::before {
+  content: "Important";
+}
+
+.markdown-body div[class~="important" i]::before,
+.markdown-body div[class~="important" i]::after {
+  color: var(--fgColor-done);
+}
+
+.markdown-body div[class~="warning" i] {
+  --org-alert-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'/></svg>");
+  border-left-color: var(--borderColor-attention-emphasis);
+}
+
+.markdown-body div[class~="warning" i]::before {
+  content: "Warning";
+}
+
+.markdown-body div[class~="warning" i]::before,
+.markdown-body div[class~="warning" i]::after {
+  color: var(--fgColor-attention);
+}
+
+.markdown-body div[class~="caution" i] {
+  --org-alert-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z'/></svg>");
+  border-left-color: var(--borderColor-danger-emphasis);
+}
+
+.markdown-body div[class~="caution" i]::before {
+  content: "Caution";
+}
+
+.markdown-body div[class~="caution" i]::before,
+.markdown-body div[class~="caution" i]::after {
+  color: var(--fgColor-danger);
+}
