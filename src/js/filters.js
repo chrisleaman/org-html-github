@@ -94,7 +94,6 @@ function columnFilter(texts) {
   const control = document.createElement('input');
   control.type = 'text';
   control.placeholder = numeric ? 'e.g. >100' : 'Filter';
-  control.autocomplete = 'off';
   control.spellcheck = false;
   // The box takes the width of its column, and adds none of its own.
   control.size = 1;
@@ -127,6 +126,9 @@ function addFilters(table) {
     const cellText = (tr) => plainText(tr.cells[column]?.textContent ?? '');
     const { control, test } = columnFilter(rows.map(cellText));
     control.setAttribute('aria-label', `Filter ${plainText(header.textContent) || `column ${column + 1}`}`);
+    // Firefox puts back a control's value after a reload without firing
+    // input, so a filter would show that no row filter applies.
+    control.autocomplete = 'off';
     control.addEventListener('input', () => {
       const value = plainText(control.value);
       const passes = value && test(value);

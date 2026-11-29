@@ -403,6 +403,27 @@ test.describe('on the filters page', () => {
     expect(lefts, 'each part shows right of the one before').toEqual([...lefts].sort((a, b) => a - b));
   });
 
+  test('every filter opts out of form restoring, so a reload shows no filter that the rows do not apply', async ({ page }) => {
+    const { kit } = tables(page);
+    await filtersButton(kit).click();
+    // Firefox puts back form values on a reload without firing input, so a
+    // dropdown it restored would show a filter that hides no rows.
+    const controls = filterControls(kit);
+    for (let index = 0; index < await controls.count(); index += 1) {
+      await expect(controls.nth(index)).toHaveAttribute('autocomplete', 'off');
+    }
+
+    await filter(kit, 'Kind').selectOption('Rope');
+    await filter(kit, 'Stock').fill('>10');
+    await expect.poll(shown(kit)).toEqual([null, ['Mooring rope', 'Throw line'], null]);
+    await page.reload();
+    await expect(filtersButton(kit)).toHaveText('Filters');
+    await filtersButton(kit).click();
+    await expect(filter(kit, 'Kind')).toHaveValue('');
+    await expect(filter(kit, 'Stock')).toHaveValue('');
+    await expect.poll(shown(kit)).toEqual(allKit);
+  });
+
   test('the filters come after the header cells in the tab order, and work from the keyboard', async ({ page }) => {
     const { kit } = tables(page);
     await filtersButton(kit).click();
