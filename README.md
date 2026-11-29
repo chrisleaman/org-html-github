@@ -70,7 +70,38 @@ Not built yet: see issue #4.
 
 ### Code blocks
 
-Not built yet: see issue #5.
+Source blocks look like code blocks on GitHub.
+
+- **Syntax colours.** Code takes GitHub's own syntax colours, which change
+  with light and dark mode. They need the htmlize setting from
+  [Usage](#usage) in your Emacs config:
+
+  ```elisp
+  (with-eval-after-load 'ox-html
+    (setq org-html-htmlize-output-type 'css))
+  ```
+
+  With it, htmlize marks each word of code with a class named for its Emacs
+  face, such as `org-keyword` or `org-string`, and the theme gives each class
+  a GitHub colour. Every language that Emacs has a mode for gets colours, Org
+  and Emacs Lisp included, and so do inline source blocks such as
+  `src_python{len(tides)}`. The theme colours the standard font-lock faces,
+  Org's faces and diff-mode's faces. The faces that only one other mode uses
+  show in the text colour. Emacs splits code into fewer kinds of word than
+  GitHub does, so the colours are close to GitHub's but not the same.
+
+  Without the setting, Org writes the colours of your own Emacs theme into the
+  page, where they can clash with the theme. The theme's JS removes those
+  colours, so the code shows plain.
+- **Language label and copy button.** Point at a block to see, at its top
+  right, the language named after `#+begin_src` and a button that copies the
+  code. The copy leaves out line numbers. The button is in the tab order, and
+  both show while it has keyboard focus. On a touch screen they always show. A
+  block that names no language has no label.
+
+  The button uses the browser's Clipboard API, which works only on a page
+  opened from a file or served over HTTPS. A page served over plain HTTP has
+  the label but no copy button.
 
 ### Table of contents
 
