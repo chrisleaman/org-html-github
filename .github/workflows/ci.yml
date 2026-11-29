@@ -18,11 +18,13 @@ on:
 permissions:
   contents: read
 
-# A newer push to a branch or a pull request cancels its older run. Every push
-# to main runs to the end.
+# A newer push to a branch or a pull request cancels its older run. Each push
+# to main gets a group of its own, its run id, so that none of them is ever
+# cancelled: GitHub keeps only one waiting run per group, even when
+# cancel-in-progress is off.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
@@ -43,7 +45,11 @@ jobs:
         with:
           cache: true
 
+      # just is pinned too, so that a new release cannot change CI unreviewed.
+      # Dependabot does not track this version: bump it by hand.
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
 
       - name: Install the packages and prepare the Docker images
         run: just setup
