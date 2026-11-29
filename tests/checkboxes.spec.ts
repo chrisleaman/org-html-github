@@ -75,11 +75,24 @@ test.describe('with JS', () => {
     await expect(unchecked).not.toBeChecked();
   });
 
-  test('the checkbox reports each state to assistive technology', async ({ page }) => {
-    await expect(page.locator('li.on > input').first()).toBeChecked();
-    await expect(page.locator('li.off > input').first()).toBeChecked({ checked: false });
-    await expect(page.locator('li.trans > input').first()).toBeChecked({ indeterminate: true });
-  });
+  // GitHub names its boxes "Completed task" and "Incomplete task". It has no
+  // partly checked box, so that name is the theme's own.
+  const assistive = [
+    { className: 'on', name: 'Completed task', state: { checked: true } },
+    { className: 'off', name: 'Incomplete task', state: { checked: false } },
+    { className: 'trans', name: 'Partly completed task', state: { indeterminate: true } },
+  ];
+
+  for (const { className, name, state } of assistive) {
+    test(`each ${className} checkbox reports its state to assistive technology, named "${name}"`, async ({ page }) => {
+      const boxes = page.locator(`li.${className} > input, li.${className} > p:first-of-type > input`);
+      await expect(boxes).not.toHaveCount(0);
+      for (const box of await boxes.all()) {
+        await expect(box).toBeChecked(state);
+        await expect(box).toHaveAccessibleName(name);
+      }
+    });
+  }
 
   test('no checkbox mark is left as text', async ({ page }) => {
     await expect(page.locator('li:is(.on, .off, .trans) > code:first-child')).toHaveCount(0);

@@ -11,12 +11,19 @@
 // Only a <code> that opens the item and holds its own mark is swapped, so a
 // statistics cookie such as [2/3] stays as code.
 
-const marks = { on: '[X]', off: '[ ]', trans: '[-]' };
+// Each box is named as GitHub names its own, so that a screen reader says
+// what the box means. GitHub has no partly checked box, so that name is the
+// theme's own.
+const states = {
+  on: { mark: '[X]', label: 'Completed task' },
+  off: { mark: '[ ]', label: 'Incomplete task' },
+  trans: { mark: '[-]', label: 'Partly completed task' },
+};
 
 for (const item of document.querySelectorAll('.markdown-body li:is(.on, .off, .trans)')) {
-  const state = Object.keys(marks).find((name) => item.classList.contains(name));
+  const state = Object.keys(states).find((name) => item.classList.contains(name));
   const code = item.firstChild;
-  if (code?.nodeName !== 'CODE' || code.textContent.replace(/\u00a0/g, ' ') !== marks[state]) continue;
+  if (code?.nodeName !== 'CODE' || code.textContent.replace(/\u00a0/g, ' ') !== states[state].mark) continue;
 
   const box = document.createElement('input');
   box.type = 'checkbox';
@@ -24,6 +31,7 @@ for (const item of document.querySelectorAll('.markdown-body li:is(.on, .off, .t
   box.disabled = true;
   box.defaultChecked = state === 'on';
   box.indeterminate = state === 'trans';
+  box.setAttribute('aria-label', states[state].label);
 
   // An item of several paragraphs opens with a <p>. GitHub puts the checkbox
   // inside it, on the same line as the text.
