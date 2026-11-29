@@ -3,7 +3,8 @@
 // alerts sample page is compared, pixel for pixel, with GitHub's own markup
 // for that alert, swapped into its place and styled by the upstream CSS alone.
 //
-// Alerts are CSS only, so the theme's JS is off for every test here.
+// Alerts are CSS only, so the theme's JS is off for the tests here, except
+// where another feature's JS reshapes what an alert holds.
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -185,18 +186,37 @@ test('each alert type has its own colour and icon', async ({ page, openSample })
   expect(new Set(looks).size).toBe(alerts.length);
 });
 
-test('the last element of each alert sits on its bottom padding, a code block too', async ({ page, openSample }) => {
-  await openSample('alerts');
-  const gaps = await page.locator('#content div:is(.note, .tip, .important, .warning, .caution, .CAUTION)').evaluateAll((blocks) => blocks.map((block) => {
-    const last = block.lastElementChild as HTMLElement;
-    const style = getComputedStyle(block);
-    const contentBottom = block.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom);
-    return { last: last.className || last.localName, gap: contentBottom - last.getBoundingClientRect().bottom };
-  }));
-  // ox-html wraps a code block's <pre> in a div, so the pre's own margin is not the alert's last child's.
-  expect(gaps.map(({ last }) => last), 'the sample page ends an alert with a code block').toContain('org-src-container');
-  for (const { last, gap } of gaps) expect(gap, `the space under the last ${last}`).toBeCloseTo(0);
-});
+// ox-html wraps a code block's <pre> in a div, and the theme's code-block
+// script wraps it once more, in a frame with a toolbar. So the pre's own
+// margin is not the alert's last child's, with the theme's JS off or on.
+for (const javaScriptEnabled of [false, true]) {
+  test.describe(`with the theme's JS ${javaScriptEnabled ? 'on' : 'off'}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('the last element of each alert sits on its bottom padding, a code block too', async ({ page, openSample }) => {
+      await openSample('alerts');
+      const gaps = await page.locator('#content div:is(.note, .tip, .important, .warning, .caution, .CAUTION)').evaluateAll((blocks) => blocks.map((block) => {
+        // The innermost block that ends the alert: a wrapper with no bottom
+        // padding or border shows nothing of its own below its last child.
+        let last = block.lastElementChild as HTMLElement;
+        const path = [last.className || last.localName];
+        for (;;) {
+          const style = getComputedStyle(last);
+          const child = last.lastElementChild as HTMLElement | null;
+          if (!child || parseFloat(style.paddingBottom) > 0 || parseFloat(style.borderBottomWidth) > 0) break;
+          if (getComputedStyle(child).display.startsWith('inline')) break;
+          last = child;
+          path.push(last.className || last.localName);
+        }
+        const style = getComputedStyle(block);
+        const contentBottom = block.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom);
+        return { last: path.join(' > '), gap: contentBottom - last.getBoundingClientRect().bottom };
+      }));
+      expect(gaps.some(({ last }) => last.startsWith('org-src-container')), 'the sample page ends an alert with a code block').toBe(true);
+      for (const { last, gap } of gaps) expect(gap, `the space under ${last}`).toBeCloseTo(0);
+    });
+  });
+}
 
 test('a div that is not one of the five alerts stays plain', async ({ page, openSample }) => {
   await openSample('alerts');

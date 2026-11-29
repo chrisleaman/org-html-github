@@ -41,10 +41,11 @@
 }
 
 /*
- * ox-html wraps a code block's <pre> in a div, and the pre's own bottom margin
- * would show through that div. GitHub's wrapper zeroes it, so this does too.
+ * ox-html wraps a code block's <pre> in a div, and the theme's code-block
+ * script wraps it once more, in a frame. The pre's own bottom margin would
+ * show inside those wrappers. GitHub's wrapper zeroes it, so this does too.
  */
-.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])>.org-src-container:last-child>pre:last-child {
+.markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])>.org-src-container:last-child pre:last-child {
   margin-bottom: 0;
 }
 
