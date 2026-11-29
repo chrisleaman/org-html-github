@@ -167,14 +167,14 @@ export function demoProblems(outdir, names, prefix) {
  * or an empty list when it serves every one.
  *
  * @param {{ path: string, url: string, contents: Buffer }[]} files
- * @param {{ fetch?: typeof globalThis.fetch }} [options]
+ * @param {{ fetch?: typeof globalThis.fetch, timeout?: number }} [options] `timeout` ends each fetch, in ms.
  * @returns {Promise<string[]>}
  */
-export async function servedProblems(files, { fetch = globalThis.fetch } = {}) {
+export async function servedProblems(files, { fetch = globalThis.fetch, timeout = 15_000 } = {}) {
   const problems = [];
   for (const { path: file, url, contents } of files) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+      const response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
       if (response.status !== 200) {
         problems.push(`${url}: jsDelivr answered HTTP ${response.status}`);
         continue;
@@ -192,22 +192,43 @@ export async function servedProblems(files, { fetch = globalThis.fetch } = {}) {
 }
 
 /**
+ * How long the check of a release waits for jsDelivr, in ms: a check every
+ * `interval`, no check that would start after `deadline`, and `timeout` for
+ * each fetch. So a jsDelivr that hangs still ends the wait about `deadline`
+ * after it starts, with the problems that it found, well inside the demo
+ * job's timeout.
+ */
+export const served = { interval: 60_000, deadline: 10 * 60_000, timeout: 15_000 };
+
+/** A wait in words, such as "45 seconds" or "3 minutes". */
+function waited(ms) {
+  if (ms < 60_000) return `${Math.round(ms / 1000)} seconds`;
+  const minutes = Math.floor(ms / 60_000);
+  return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+}
+
+/**
  * Checks that jsDelivr serves each file byte for byte as `contents`, and
- * while it does not, checks again every `interval` ms, up to `tries` checks
- * in all: by default, once a minute for ten minutes, because jsDelivr can
- * serve the release before for some minutes after a purge. Resolves with the
- * problems of the last check, or an empty list.
+ * while it does not, checks again once every `interval`, until `deadline`
+ * has passed since the first check, because jsDelivr can serve the release
+ * before for some minutes after a purge. Resolves with the problems of the
+ * last check, or an empty list.
  *
  * @param {{ path: string, url: string, contents: Buffer }[]} files
- * @param {{ tries?: number, interval?: number, fetch?: typeof globalThis.fetch,
- *   sleep?: (ms: number) => Promise<unknown>, log?: (line: string) => void }} [options]
+ * @param {{ interval?: number, deadline?: number, timeout?: number, fetch?: typeof globalThis.fetch,
+ *   now?: () => number, sleep?: (ms: number) => Promise<unknown>, log?: (line: string) => void }} [options]
  * @returns {Promise<string[]>}
  */
-export async function waitUntilServed(files, { tries = 11, interval = 60_000, fetch, sleep = delay, log = () => {} } = {}) {
-  for (let check = 1; ; check += 1) {
-    const problems = await servedProblems(files, { fetch });
-    if (problems.length === 0 || check >= tries) return problems;
-    log(`jsDelivr does not serve this release yet (check ${check} of ${tries}): ${problems.join('; ')}. Checking again in ${interval / 1000} seconds.`);
+export async function waitUntilServed(files, {
+  interval = served.interval, deadline = served.deadline, timeout = served.timeout,
+  fetch, now = Date.now, sleep = delay, log = () => {},
+} = {}) {
+  const start = now();
+  for (;;) {
+    const problems = await servedProblems(files, { fetch, timeout });
+    const elapsed = now() - start;
+    if (problems.length === 0 || elapsed + interval > deadline) return problems;
+    log(`jsDelivr does not serve this release yet, after ${waited(elapsed)}: ${problems.join('; ')}. Checking again in ${waited(interval)}, for up to ${waited(deadline)} in all.`);
     await sleep(interval);
   }
 }

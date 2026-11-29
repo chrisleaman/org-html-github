@@ -31,7 +31,7 @@ local-pages: build export
 
 # Build the live demo in out/demo/, from this checkout's sample pages or those of release tag
 demo tag='':
-    node scripts/demo.mjs {{ if tag == '' { '' } else { '--release ' + quote(tag) } }}
+    node scripts/demo.mjs {{ if tag == '' { '' } else if tag =~ '^v[0-9]+\.[0-9]+\.[0-9]+$' { '--release ' + tag } else { error(tag + ' is not a release tag, such as v1.0.0') } }}
 
 # Build, export, and run every test in the pinned browser image
 test: build export
