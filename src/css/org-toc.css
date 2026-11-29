@@ -30,11 +30,12 @@
 @media screen and (min-width: 1012px) {
   @supports selector(:has(*)) {
     /*
-     * The content column, and the header and footer that share it, start
-     * 260px after the left edge of the centred pair, which is at 50% - 620px.
-     * Below 1240px the pair fills the window, so the column starts at 260px.
+     * The content column, and the up and home links, preamble and footer
+     * that share it, start 260px after the left edge of the centred pair,
+     * which is at 50% - 620px. Below 1240px the pair fills the window, so the
+     * column starts at 260px.
      */
-    body:has(> .markdown-body > nav[role="doc-toc"]:first-of-type) :is(.markdown-body, #preamble, #postamble) {
+    body:has(> .markdown-body > nav[role="doc-toc"]:first-of-type) :is(.markdown-body, #org-div-home-and-up, #preamble, #postamble) {
       margin-right: auto;
       margin-left: max(260px, 50% - 360px);
     }
