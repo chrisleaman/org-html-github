@@ -12,71 +12,76 @@
  * than the screen, and it scrolls on its own when its list is longer. Print
  * keeps the inline ToC.
  *
- * A page without a ToC (toc:nil) matches none of these rules, and keeps the
- * single centred column of org-page.css. The layout needs no JS.
+ * Every rule here applies only to a ToC that is a direct child of the
+ * content. A page without one (toc:nil) keeps the single centred column of
+ * org-page.css, and a ToC that a #+TOC: keyword puts in a section stays a
+ * plain list. A browser without :has() cannot move the column, so it keeps
+ * the inline ToC. The layout needs no JS.
  */
 @media screen and (min-width: 1012px) {
-  /*
-   * The content column, and the header and footer that share it, start 260px
-   * after the left edge of the centred pair, which is at 50% - 620px. Below
-   * 1240px the pair fills the window, so the column starts at 260px.
-   */
-  body:has(> .markdown-body > #table-of-contents) :is(.markdown-body, #preamble, #postamble) {
-    margin-right: auto;
-    margin-left: max(260px, 50% - 360px);
-  }
+  @supports selector(:has(*)) {
+    /*
+     * The content column, and the header and footer that share it, start
+     * 260px after the left edge of the centred pair, which is at 50% - 620px.
+     * Below 1240px the pair fills the window, so the column starts at 260px.
+     */
+    body:has(> .markdown-body > #table-of-contents) :is(.markdown-body, #preamble, #postamble) {
+      margin-right: auto;
+      margin-left: max(260px, 50% - 360px);
+    }
 
-  /*
-   * The sidebar is a float pulled left out of the content column, past its
-   * 45px padding, into the 260px that the column's margin leaves. Its right
-   * margin gives it an outer width of zero, so it takes no room from the
-   * text beside it. Its top padding keeps the list off the top of the screen
-   * once it sticks, and its negative top margin cancels that padding before
-   * then, so that the list starts level with the text.
-   */
-  .markdown-body > #table-of-contents {
-    position: sticky;
-    top: 0;
-    float: left;
-    box-sizing: border-box;
-    width: 260px;
-    max-height: 100vh;
-    margin: -24px 45px 0 -305px;
-    padding: 24px 16px;
-    overflow-y: auto;
-    font-size: 14px;
-    scrollbar-width: thin;
-  }
+    /*
+     * The sidebar is a float pulled left out of the content column, past its
+     * 45px padding, into the 260px that the column's margin leaves. Its right
+     * margin gives it an outer width of zero, so it takes no room from the
+     * text beside it. Its top padding keeps the list off the top of the
+     * screen once it sticks, and its negative top margin cancels that padding
+     * before then, so that the list starts level with the text.
+     */
+    .markdown-body > #table-of-contents {
+      position: sticky;
+      top: 0;
+      float: left;
+      box-sizing: border-box;
+      width: 260px;
+      max-height: 100vh;
+      margin: -24px 45px 0 -305px;
+      padding: 24px 16px;
+      overflow-y: auto;
+      font-size: 14px;
+      scrollbar-width: thin;
+    }
 
-  .markdown-body > #table-of-contents > h2 {
-    margin: 0;
-    padding: 0 8px 8px;
-    font-size: 14px;
-    border-bottom: 0;
-  }
+    .markdown-body > #table-of-contents > h2 {
+      margin: 0;
+      padding: 0 8px 8px;
+      font-size: 14px;
+      border-bottom: 0;
+    }
 
-  #table-of-contents ul {
-    padding-left: 0;
-    list-style: none;
-  }
+    .markdown-body > #table-of-contents ul {
+      padding-left: 0;
+      list-style: none;
+    }
 
-  #table-of-contents ul ul {
-    padding-left: 16px;
-  }
+    .markdown-body > #table-of-contents ul ul {
+      padding-left: 16px;
+    }
 
-  #table-of-contents li + li {
-    margin-top: 0;
-  }
+    .markdown-body > #table-of-contents li + li {
+      margin-top: 0;
+    }
 
-  #table-of-contents a {
-    display: block;
-    padding: 4px 8px;
-    color: var(--fgColor-default);
-    border-radius: 6px;
-  }
+    .markdown-body > #table-of-contents a {
+      display: block;
+      padding: 4px 8px;
+      color: var(--fgColor-default);
+      border-radius: 6px;
+    }
 
-  #table-of-contents a:hover {
-    text-decoration: none;
-    background-color: var(--bgColor-neutral-muted);
+    .markdown-body > #table-of-contents a:hover {
+      text-decoration: none;
+      background-color: var(--bgColor-neutral-muted);
+    }
   }
 }

@@ -14,3 +14,10 @@ repaired. New ringers are welcome, and no experience is needed.
 * Visiting the tower
 
 The tower is closed to visitors until the repairs are finished.
+
+* In this notice
+
+A =#+TOC:= keyword places a table of contents inside a section. It stays a
+list in the column at every width.
+
+#+TOC: headlines 1

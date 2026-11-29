@@ -6,10 +6,12 @@
 // without JS.
 //
 // samples/toc.org is long enough that its ToC is taller than the screen, and
-// samples/toc-nil.org turns the ToC off.
+// samples/toc-nil.org turns the ToC off, with a #+TOC: keyword in a section.
 
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test, themePrefix } from './fixtures';
 
 /** The left edge and width of the ToC, the content and the footer, or null for one the page lacks. */
 function columns(page: Page) {
@@ -198,6 +200,40 @@ for (const viewport of [1011, 1012, 1240, 1280]) {
     await page.setViewportSize({ width: viewport, height: 800 });
     await openSample('toc-nil');
     const content = { x: (viewport - 980) / 2, width: 980 };
-    expect(await columns(page)).toEqual({ toc: null, content, footer: content });
+    const { toc, ...column } = await columns(page);
+    expect(column).toEqual({ content, footer: content });
+    // The only ToC is the one that a #+TOC: keyword puts in a section.
+    await expect(page.locator('.outline-text-2 > #table-of-contents')).toHaveCount(1);
+    expect(toc!.x).toBeGreaterThan(content.x);
+  });
+}
+
+test('a ToC that a #+TOC: keyword puts in a section stays a plain list', async ({ page, openSample }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openSample('toc-nil');
+  const toc = page.locator('#table-of-contents');
+  await expect(toc).toHaveCSS('position', 'static');
+  await expect(toc.locator('ul').first()).toHaveCSS('list-style-type', 'disc');
+  await expect(toc.locator('ul').first()).toHaveCSS('padding-left', '32px');
+  await expect(toc.locator('a').first()).toHaveCSS('display', 'inline');
+});
+
+for (const viewport of [1012, 1280]) {
+  test(`at ${viewport}px a browser without :has() keeps the inline ToC`, async ({ page, openSample }) => {
+    // Serve the built CSS with every :has() renamed to a pseudo-class that no
+    // browser knows, which drops each rule that uses it, as a browser without
+    // :has() does.
+    const css = readFileSync(fileURLToPath(new URL('../dist/github.css', import.meta.url)), 'utf8');
+    expect(css).toContain(':has(');
+    await page.route(`${themePrefix}github.css`, (route) =>
+      route.fulfill({ contentType: 'text/css', body: css.replaceAll(':has(', ':no-such-pseudo-class(') }),
+    );
+    await page.setViewportSize({ width: viewport, height: 800 });
+    await openSample('toc');
+    const { toc, content, footer } = await columns(page);
+    expect(content).toEqual({ x: (viewport - 980) / 2, width: 980 });
+    expect(footer).toEqual(content);
+    expect(toc!.x).toBeGreaterThan(content!.x);
+    await expect(page.locator('#table-of-contents')).toHaveCSS('position', 'static');
   });
 }
