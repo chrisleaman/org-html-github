@@ -74,7 +74,30 @@ Not built yet: see issue #5.
 
 ### Table of contents
 
-Not built yet: see issue #7.
+The theme lays out the table of contents that Org exports. It lists headings
+down to level 3, because the setup file sets `toc:3`.
+
+- **Sidebar.** On a screen 1012px or wider, the table of contents moves to a
+  260px sidebar left of the text, and the two columns are centred together.
+  The sidebar stays on screen while the page scrolls. When its list is taller
+  than the screen, it scrolls on its own. The text column is up to 980px
+  wide, and narrows to fit on a screen narrower than 1240px.
+- **Inline.** On a narrower screen, and in print, the table of contents sits
+  open between the title and the text, where Org puts it.
+
+The layout is CSS only, so the links work without JS.
+
+To list all six heading levels, or to have no table of contents, set `toc` in
+the file's own `#+OPTIONS` line, after its `#+SETUPFILE` line. A page with
+`toc:nil` keeps one centred column at every width.
+
+```org
+#+OPTIONS: toc:6
+```
+
+```org
+#+OPTIONS: toc:nil
+```
 
 ### Section highlight
 
