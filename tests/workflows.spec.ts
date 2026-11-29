@@ -11,7 +11,14 @@ import { parse } from 'yaml';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
+type Step = {
+  id?: string;
+  if?: string;
+  uses?: string;
+  run?: string;
+  env?: Record<string, string>;
+  with?: Record<string, unknown>;
+};
 type Job = {
   if?: string;
   needs?: string | string[];
@@ -42,14 +49,27 @@ test.describe('the release workflow', () => {
     expect(release.on.workflow_dispatch ?? null).toBeNull();
   });
 
-  test('runs one run on main at a time, never cancels one that runs, and keeps a run on another branch out of that queue', () => {
-    // GitHub keeps one waiting run per group, and a newer run cancels it. A
-    // run by hand on another branch does nothing, so it gets a group of its
-    // own, where it can cancel no push's run.
+  test('runs one push\'s run at a time, never cancels one that runs, and keeps runs by hand out of that queue', () => {
+    // GitHub keeps one waiting run per group, and a newer run in the group
+    // cancels it. A run by hand cuts no release, so it gets a group of its
+    // own, where it can never cancel a push's run that waits to release.
     expect(release.concurrency).toEqual({
-      group: '${{ github.ref == \'refs/heads/main\' && \'release\' || format(\'release-elsewhere-{0}\', github.run_id) }}',
+      group: '${{ github.event_name == \'push\' && github.ref == \'refs/heads/main\' && \'release\' || format(\'release-by-hand-{0}\', github.run_id) }}',
       'cancel-in-progress': false,
     });
+  });
+
+  test('deploys one demo at a time, and only when its release is still the newest on main', () => {
+    expect(jobs.deploy.concurrency).toEqual({ group: 'github-pages', 'cancel-in-progress': false });
+    const steps = jobs.deploy.steps;
+    const guard = steps.findIndex((step) => step.id === 'newest');
+    const deploy = steps.findIndex((step) => step.uses?.startsWith('actions/deploy-pages@'));
+    expect(guard).toBeGreaterThanOrEqual(0);
+    expect(deploy).toBeGreaterThan(guard);
+    expect(steps[guard].run).toContain('bash scripts/release.sh last origin/main');
+    expect(steps[guard].env).toEqual({ TAG: '${{ needs.demo.outputs.tag }}' });
+    expect(steps[deploy].if).toBe('steps.newest.outputs.deploy == \'true\'');
+    expect(jobs.demo.outputs?.tag).toBe('${{ steps.release.outputs.tag }}');
   });
 
   test('has each job check the repository and main, because a run by hand can start on any branch', () => {
@@ -82,14 +102,16 @@ test.describe('the release workflow', () => {
     );
     expect(granted).toEqual({
       release: { contents: 'write' },
-      deploy: { pages: 'write', 'id-token': 'write' },
+      deploy: { contents: 'read', pages: 'write', 'id-token': 'write' },
     });
   });
 
-  test('builds the demo of the newest release on main, also in a re-run of an older run', () => {
-    const scripts = jobs.demo.steps.map((step) => step.run ?? '').join('\n');
-    expect(scripts).toContain('bash scripts/release.sh last origin/main');
-    expect(scripts).toContain('node scripts/demo.mjs --release "$tag"');
+  test('builds the demo of the newest release on main with the just recipe, also in a re-run of an older run', () => {
+    const find = jobs.demo.steps.find((step) => step.id === 'release');
+    expect(find?.run).toContain('bash scripts/release.sh last origin/main');
+    const build = jobs.demo.steps.find((step) => step.run?.includes('just demo'));
+    expect(build?.run?.trim()).toBe('just demo "$TAG"');
+    expect(build?.env).toEqual({ TAG: '${{ steps.release.outputs.tag }}' });
   });
 
   test('deploys the artifact of the demo job\'s own attempt, so that a re-run deploys what it built, for a week', () => {

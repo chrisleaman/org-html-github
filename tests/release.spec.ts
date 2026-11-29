@@ -12,6 +12,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { bashPath } from '../scripts/lib/run.mjs';
 
 test.describe.configure({ mode: 'parallel' });
@@ -124,6 +125,20 @@ class Clone {
 
   run(...args: string[]): Run {
     const result = spawnSync(bash, [script, ...args], { cwd: this.dir, env: this.env, encoding: 'utf8' });
+    if (result.error) throw result.error;
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  }
+
+  /**
+   * Runs a workflow step's script here, as GitHub runs it (bash -eo
+   * pipefail), with the script that it calls copied to scripts/release.sh.
+   */
+  runStep(stepScript: string, env: NodeJS.ProcessEnv): Run {
+    mkdirSync(path.join(this.dir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(this.dir, 'scripts', 'release.sh'), readFileSync(script));
+    const result = spawnSync(bash, ['-eo', 'pipefail', '-c', stepScript], {
+      cwd: this.dir, env: { ...this.env, ...env }, encoding: 'utf8',
+    });
     if (result.error) throw result.error;
     return { status: result.status, stdout: result.stdout, stderr: result.stderr };
   }
@@ -627,6 +642,40 @@ test('every step of the release workflow runs in bash with pipefail, so that a f
   // No job or step sets a shell of its own.
   const shells = [...workflow.matchAll(/^\s*shell:\s*(.*)$/gm)].map((match) => match[1].trim());
   expect(shells).toEqual(['bash']);
+});
+
+test.describe('the live demo\'s deploy', () => {
+  // The deploy job's guard, read from the workflow: a run that built the demo
+  // of an older release must not deploy it over the newest release's demo.
+  const guard = (parse(readFileSync(path.join(root, '.github', 'workflows', 'release.yml'), 'utf8')) as {
+    jobs: { deploy: { steps: { id?: string; run?: string }[] } };
+  }).jobs.deploy.steps.find((step) => step.id === 'newest')?.run ?? '';
+
+  function deployRun(repo: Clone, tag: string) {
+    const output = path.join(path.dirname(repo.dir), 'github-output');
+    writeFileSync(output, '');
+    const result = repo.runStep(guard, { TAG: tag, GITHUB_OUTPUT: output });
+    expect(result.status, result.stderr).toBe(0);
+    return { stdout: result.stdout, output: readFileSync(output, 'utf8') };
+  }
+
+  test('deploys a demo whose release is the newest on main', () => {
+    const repo = scratch();
+    repo.commitAndPush('feat: add the sidebar');
+    repo.releaseBesideMain('v1.0.0');
+    expect(deployRun(repo, 'v1.0.0').output).toBe('deploy=true\n');
+  });
+
+  test('skips, with a notice and without failing, a demo whose release a newer one has replaced', () => {
+    const repo = scratch();
+    repo.commitAndPush('feat: add the sidebar');
+    repo.releaseBesideMain('v1.0.0');
+    repo.commitAndPush('fix: keep the sidebar on screen');
+    repo.releaseBesideMain('v1.0.1');
+    const { stdout, output } = deployRun(repo, 'v1.0.0');
+    expect(output).toBe('deploy=false\n');
+    expect(stdout).toMatch(/^::notice title=Live demo::.*v1\.0\.1/m);
+  });
 });
 
 test('this checkout tracks no file under dist/, because only release commits hold it', () => {
