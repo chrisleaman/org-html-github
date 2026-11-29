@@ -396,6 +396,7 @@ faded, which follows the same setting.
 | `just build` | Bundles `dist/github.css` and `dist/github.js` with esbuild. It fails when `dist/github.css` is over 12 KB gzipped or `dist/github.js` is over 6 KB gzipped. |
 | `just watch` | Rebuilds `dist/` on every change under `src/`. |
 | `just export` | Exports each sample page, `samples/*.org`, to `out/samples/*.html` with `emacs --batch -Q`. |
+| `just local-pages` | Builds, exports, and copies each sample page to `out/local/`, with the theme's `github.css` and `github.js` beside it, so that it opens from disk in any browser with the theme you just built. See [Checking Firefox and Safari](#checking-firefox-and-safari). |
 | `just test` | Builds, exports, and runs every test. |
 | `just test-update-screenshots` | Builds, exports, and rewrites each screenshot baseline that no longer matches. |
 
@@ -412,7 +413,7 @@ src/js/*.js         feature modules
 src/js/lib/*.js     rules that several feature modules share
 samples/*.org       sample pages, with invented content
 docker/Dockerfile   Emacs 31.1 with Org 9.8.13 from GNU ELPA and htmlize from NonGNU ELPA
-scripts/            the build, the export and the test runner that the recipes call
+scripts/            the build, the export, the local pages and the test runner that the recipes call
 tests/              Playwright tests, and screenshot baselines in tests/__screenshots__/
 .github/            the CI workflow and the Dependabot settings
 ```

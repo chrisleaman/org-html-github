@@ -25,6 +25,10 @@ watch:
 export:
     node scripts/export.mjs
 
+# Build, export, and copy the pages with the built theme to out/local/, to open in any browser
+local-pages: build export
+    node scripts/local-pages.mjs
+
 # Build, export, and run every test in the pinned browser image
 test: build export
     node scripts/test.mjs
