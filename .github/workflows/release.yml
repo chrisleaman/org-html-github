@@ -215,5 +215,7 @@ jobs:
       - name: Purge jsDelivr's cache of the @1 files
         run: node scripts/purge.mjs
 
-  # The live demo (Routine choices, Q29) is a job that needs purge, so that it
-  # loads the new release, which needs.release.outputs.tag names.
+  # The live demo (Routine choices, Q29) is a job with needs: [release, purge],
+  # so that it runs after the purge and loads the new release. A job reads
+  # only the outputs of the jobs that its needs lists, and
+  # needs.release.outputs.tag names the release.
