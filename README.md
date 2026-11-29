@@ -555,7 +555,242 @@ Not built yet: see issue #13.
 
 ### Checking Firefox and Safari
 
-Not built yet: see issue #12.
+CI runs Chromium only. Before each minor or major release, v1.0.0 first,
+someone checks the sample pages by hand in Firefox and in Safari on macOS.
+The section highlight and the table filters depend on scroll events, smooth
+scrolling and form handling, which differ from one browser engine to
+another. Work through the whole list in Firefox, then again in Safari.
+
+#### Get the pages
+
+1. Check out `main` and pull. Run `just setup` if a dependency has changed
+   since you last ran it.
+2. Run `just local-pages`. It builds the theme from `main`, exports every
+   sample page, and copies the pages to `out/local/` with the theme's
+   `github.css` and `github.js` beside them. Do not check the pages in
+   `out/samples/`: they link the theme on jsDelivr, which serves only
+   released files.
+3. Open a page from `out/local/`, such as `out/local/scrollspy.html`. In
+   Firefox, drag the file onto the window, or press Ctrl+O (Cmd+O on macOS).
+   In Safari on macOS, use **File > Open File**. The folder holds everything
+   that the pages load, so a Mac without the tools above can open a copy of
+   `out/local/` made on another machine.
+4. In Safari, turn on **Settings > Advanced > Show features for web
+   developers**, for the **Develop** menu. On macOS, Tab reaches buttons and
+   header cells only when **System Settings > Keyboard > Keyboard
+   navigation** is on, and in Safari only when **Settings > Advanced > Press
+   Tab to highlight each item on a webpage** is on too.
+
+Some steps use the browser's tools:
+
+- **Console.** Press Ctrl+Shift+K in Firefox (Cmd+Option+K on macOS), or
+  Cmd+Option+C in Safari. Type `innerWidth` there to read the window's width.
+  Firefox may ask you to type `allow pasting` before it takes pasted code.
+- **Window width.** Firefox's responsive design mode, Ctrl+Shift+M
+  (Cmd+Option+M on macOS), takes a width that you type. In Safari, use
+  **Develop > Enter Responsive Design Mode**, which offers iPhone sizes, or
+  drag the edge of the window.
+- **Light and dark mode.** Switch the appearance of the operating system,
+  which the page follows. In Firefox, leave **Settings > General > Website
+  appearance** on **Automatic**.
+
+To tick the list off, copy it into a comment on the check's issue, such as
+[#12](https://github.com/chrisleaman/org-html-github/issues/12) for v1.0.0.
+To see how a page should look, open its screenshot baselines in
+`tests/__screenshots__/screenshots.spec.ts/`, which Chromium rendered at
+1280px and 390px wide, in light and dark mode.
+
+#### The list
+
+`scrollspy.html`, in a window 1280px wide or wider:
+
+- [ ] **Scrolling.** Scroll slowly from the top to the bottom. The sidebar
+  stays on screen. The link to the section on screen is highlighted:
+  semibold, with a grey background and a blue bar to its left. The links to
+  the sections that hold it are semibold. The highlight moves on as each
+  heading nears the top. While the Boiler inspections heading, at level 5,
+  is at the top, **Locomotives** is highlighted, and **Rolling stock** and
+  **The line** are semibold. The five short sections under **Roles** each
+  take the highlight in turn. Scroll back up, and the highlight follows.
+- [ ] **The page bottom.** Scroll to the very bottom. On the way,
+  **Timetable**, **Fares**, **Before you go**, **Lost property** and
+  **Contact** each take the highlight in turn, although their headings never
+  reach the top of the screen.
+- [ ] **Footnotes.** At the bottom, with the footnotes on screen, no sidebar
+  link is highlighted. Scroll up to Fares and click the footnote mark `1` at
+  the end of its text: the page goes to the footnotes, and no link is
+  highlighted. Click the `1` at the start of that footnote: **Fares** is
+  highlighted again.
+- [ ] **A clicked link, with smooth scrolling.** Scroll to the top. The theme
+  does not turn on smooth scrolling, so in the console, run
+  `document.documentElement.style.scrollBehavior = 'smooth'`. Click
+  **Safety** in the sidebar. The page glides down to Safety. **Safety** is
+  highlighted at the click and stays highlighted all the way down, with no
+  flicker through the sections that pass. Then scroll a little with the
+  wheel or trackpad: the highlight follows the page again.
+- [ ] **A link to a section that cannot reach the top.** With smooth
+  scrolling still on, click **Contact** in the sidebar. The page glides to
+  its bottom, and **Contact** stays highlighted once the page stops,
+  although its heading is below the top of the screen.
+- [ ] **Back and Forward.** Press Back, then Forward. The page goes back to
+  Safety, then to Contact, and after each the highlighted link is the
+  section on screen. Firefox and Safari may put back the old scroll position
+  on Back instead of going to the `#hash`, so watch for a highlight left on
+  the section you came from.
+- [ ] **A clicked link, without smooth scrolling.** Reload the page, which
+  turns smooth scrolling off again, and click **Volunteering** in the
+  sidebar. The page jumps to Volunteering, and **Volunteering** is
+  highlighted.
+- [ ] **A `#hash` on load.** Copy the page's address, open a new tab, and
+  paste it there with `#boiler-inspections` on the end, in place of any
+  `#hash` that it has. Press Enter. The page opens at Boiler inspections,
+  and **Locomotives** is highlighted. Do the same with `#lost-property`,
+  which highlights **Lost property**, and with `#fn.office`, which opens at
+  the footnotes with no link highlighted. Use a new tab each time, because a
+  change to the `#hash` alone does not load the page again.
+- [ ] **A reload at a `#hash`.** In the tab opened at `#lost-property`, scroll
+  up to Rolling stock, and reload. Wherever the browser puts the page back,
+  the highlighted link is the section on screen.
+
+`toc.html`, for the sidebar at different widths:
+
+- [ ] **The sidebar follows the highlight.** In a window 1280px wide or
+  wider, scroll the page down to Birds, under Growing. The sidebar scrolls
+  itself to keep the highlighted link in view, and the page does not jump.
+  At the bottom of the page, **Leaving your plot** is highlighted and in
+  view. Back at the top, the sidebar is back at its top too.
+- [ ] **The sidebar scrolled by hand.** With the pointer over the sidebar,
+  scroll it. Only the sidebar scrolls, and it stays where you leave it while
+  the page scrolls within one section.
+- [ ] **Between 1012px and 1240px.** Make the window about 1100px wide. The
+  sidebar sits left of a narrower text column, and the page has no
+  horizontal scroll bar. Scroll the page: the highlighted link stays in view
+  in the sidebar.
+- [ ] **Across 1012px.** Make the window narrower than 1012px, so that the
+  table of contents sits inline above the text, and scroll to the bottom of
+  the page. Widen the window past 1012px. The sidebar shows again, with
+  **Leaving your plot** highlighted and in view.
+
+`toc.html` and `readme.html`, 390px wide, or the nearest iPhone size in
+Safari:
+
+- [ ] **The inline table of contents.** The table of contents sits open
+  between the title and the text, with three levels of headings and no
+  sidebar. The page has no horizontal scroll.
+- [ ] **No highlight inline.** Scroll down, then click a link in the table of
+  contents. The page goes to that section. No link in the table of contents
+  looks highlighted, and the page never moves by itself.
+
+`sort.html`:
+
+- [ ] **A click sorts.** In the Stations table, click **Range (m)**. Each row
+  group sorts on its own, smallest first: North Spit, Heron Creek and Gull
+  Point above the rule, and Mudflat End, Saltings Quay and Cormorant Rock
+  below it. An arrow beside the header text shows the direction. Click
+  again, and each group reverses.
+- [ ] **Numbers and dates.** Click **Records**: the first group reads Gull
+  Point (9), Heron Creek (100), North Spit (1200). Click **Lowest tide (m)**:
+  Heron Creek (-0.45), North Spit (-0.3), Gull Point (0.2). Click **Last
+  visit**: North Spit, Heron Creek, Gull Point, then Saltings Quay,
+  Cormorant Rock, Mudflat End, in date order, active and inactive
+  timestamps together.
+- [ ] **Keyboard.** Press Tab until a header cell of the Stations table has
+  focus. Enter sorts by that column, and Space then reverses the order.
+  Space does not scroll the page.
+- [ ] **Tables that sort in part, or not at all.** In the table with two
+  header rows, click **Depth**: the rows read Inner dock, Pier head, Outer
+  buoy, and the `m` and `min` row stays under the headers. A click on a
+  header cell of the table marked plain, or on the first row of the table
+  with no header row, sorts nothing.
+
+`search.html`:
+
+- [ ] **Search.** Type `heron` in the search box of the Birds counted table.
+  Redshank, Teal, Little Egret and Grey Heron show, and the count says
+  `4 of 11 rows`. `ERON` shows the same rows.
+- [ ] **Row groups.** Type `gull` instead. Grey Plover and Black-headed Gull
+  show, `2 of 11 rows`, and the wildfowl group hides, with the rule above
+  it. `curlew waders` shows no row, `0 of 11 rows`.
+- [ ] **Search and sort.** Type `north`, then click **Count** twice. Dunlin
+  comes above Curlew, Black-headed Gull above Little Egret, the wildfowl
+  group stays hidden, and the count stays at `4 of 11 rows`.
+- [ ] **Clearing.** Delete the search, and every row shows, `11 of 11 rows`.
+  Type again, and if the box shows a clear button (×), click it: every row
+  shows again.
+
+`filters.html`:
+
+- [ ] **Open and filter.** In the Survey kit table, click **Filters**. A row
+  of filters opens under the header row, with dropdowns for Kind and
+  Condition, and text boxes for the other columns. Stock's says
+  `e.g. >100`. Pick **Rope** in Kind: Mooring rope and Throw line show, and
+  the count says `2 of 12 rows`. Type `>50` in Stock: Throw line alone
+  shows, `1 of 12 rows`.
+- [ ] **Closed with filters on.** Click **Filters** again. The row closes,
+  the button says `Filters (2)`, and Throw line still shows alone.
+- [ ] **Number filters.** In the Birds ringed table, open the filters and
+  type `<0` in Weight change (g): `9 of 22 rows` show, each with a minus
+  sign. Change it to `10..20`: SR-201, SR-213 and SR-219 show,
+  `3 of 22 rows`.
+- [ ] **Keyboard.** Click in the Survey kit's search box and press Tab. The
+  Filters button takes focus, and Enter opens and closes the row. With the
+  row open, Tab goes on through the header cells to the filters.
+- [ ] **Reload in Firefox.** In the Survey kit table, pick **Rope** in Kind
+  and type `rope` in the search box. Reload the page with F5 (Cmd+R on
+  macOS), not a hard reload. The search box is empty, the button says
+  **Filters** with no count, and the count says `12 of 12 rows`. Open the
+  filters: the text boxes are empty and the dropdowns say **All**. No
+  control shows a value that the rows do not apply. Every control has
+  `autocomplete="off"` for this, and the check is by hand because Chromium
+  in CI cannot reproduce Firefox's form restore. Do the same in Safari.
+
+`code.html`:
+
+- [ ] **Copy.** Point at the Python block. The label `python` and a copy
+  button show at its top right. Click the button: it shows a tick for about
+  two seconds. Paste into a text editor: the code from
+  `from dataclasses import dataclass` to `return self.height > datum`,
+  without line numbers.
+- [ ] **Keyboard and no language.** Press Tab until a copy button has focus.
+  The label and the button show while it has focus, and Enter copies. The
+  block with no language has a copy button and no label.
+
+`checkboxes.html`:
+
+- [ ] **Boxes.** Each `[X]` item shows a ticked box, each `[ ]` item an empty
+  box, and Waders a box with a dash. In the numbered list under On the
+  marsh, the boxes take the place of the numbers. A click on a box does not
+  change it.
+- [ ] **Org text.** The cookies `[2/3]`, `[1/4]`, `[1/2]` and `[33%]` show as
+  inline code, and the item under Notes keeps its `[X]` text.
+
+Light and dark mode, with the operating system in dark mode:
+
+- [ ] **Dark pages.** Open `readme.html`, `code.html`, `alerts.html`,
+  `labels.html`, `checkboxes.html` and `baseline.html`, and `filters.html`
+  with a filter row open. Each page is dark, and its text is easy to read.
+  Code shows GitHub's dark syntax colours, alerts keep their coloured bars
+  and icons, and labels keep their tints. The checkboxes, search box,
+  Filters button and filters are dark too. On `baseline.html`, the footer
+  and the UP and HOME links are faded but readable.
+- [ ] **The highlight in dark mode.** On `scrollspy.html`, scroll a little.
+  The highlighted link has its grey background and blue bar.
+- [ ] **Switching.** With a page open, switch the operating system to light
+  mode. The page turns light without a reload.
+
+#### When something is wrong
+
+- File each bug as its own issue. Give the page, the step, the browser and
+  its version, the operating system, what you saw and what you expected. A
+  screenshot helps.
+- If the bug must be fixed before the release, make it block the release.
+  For v1.0.0 that is the release job,
+  [#13](https://github.com/chrisleaman/org-html-github/issues/13): on the
+  bug's page, click **Relationships** in the sidebar, choose **Mark as
+  blocking**, and pick #13.
+- When both browsers pass, say so on the check's issue, with each browser's
+  version and the commit of `main` that you checked
+  (`git rev-parse --short HEAD`).
 
 ## Licence
 
