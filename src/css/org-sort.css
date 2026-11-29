@@ -14,12 +14,16 @@
  * wraps onto a line of its own. Until a reader points at a header cell or
  * sorts, a table looks just as it would without sorting, and no column moves
  * when an arrow shows.
+ *
+ * Only the header row's cells are styled, so a row that a later feature adds
+ * to the <thead>, such as a filter row, never looks sortable (see
+ * src/js/lib/tables.js).
  */
-.markdown-body table.sortable thead th {
+.markdown-body table.sortable thead > tr:first-child > th {
   cursor: pointer;
 }
 
-.markdown-body table.sortable thead th::after {
+.markdown-body table.sortable thead > tr:first-child > th::after {
   content: "";
   display: inline-block;
   width: 8px;
@@ -32,25 +36,25 @@
   opacity: 0;
 }
 
-.markdown-body table.sortable thead th:is(:hover, :focus-visible)::after {
+.markdown-body table.sortable thead > tr:first-child > th:is(:hover, :focus-visible)::after {
   opacity: 1;
 }
 
-.markdown-body table.sortable thead th[aria-sort]::after {
+.markdown-body table.sortable thead > tr:first-child > th[aria-sort]::after {
   background-color: var(--fgColor-default);
   opacity: 1;
 }
 
-.markdown-body table.sortable thead th[aria-sort="ascending"]::after {
+.markdown-body table.sortable thead > tr:first-child > th[aria-sort="ascending"]::after {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M4 3.5 8 8.5H0z'/%3E%3C/svg%3E");
 }
 
-.markdown-body table.sortable thead th[aria-sort="descending"]::after {
+.markdown-body table.sortable thead > tr:first-child > th[aria-sort="descending"]::after {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M0 3.5h8L4 8.5z'/%3E%3C/svg%3E");
 }
 
 /* The upstream focus ring, as on links and buttons. */
-.markdown-body table.sortable thead th:focus-visible {
+.markdown-body table.sortable thead > tr:first-child > th:focus-visible {
   outline: 2px solid var(--focus-outlineColor);
   outline-offset: -2px;
 }

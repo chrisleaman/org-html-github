@@ -225,6 +225,23 @@ test('an indicator takes no room, so no header cell grows or moves when one show
   expect(await boxes()).toEqual(without);
 });
 
+test('a row that a later feature adds under the header row is not styled as sortable', async ({ page }) => {
+  const { stations } = tables(page);
+  // A row such as a filter row, with a header cell in it: the worst case,
+  // because src/js/lib/tables.js asks features for <td> cells.
+  await stations.evaluate((table) => {
+    const cell = document.createElement('th');
+    cell.textContent = 'Added';
+    (table as HTMLTableElement).tHead!.insertRow().append(cell);
+  });
+  const added = stations.locator('thead tr:nth-child(2) th');
+  await added.hover();
+  expect(await added.evaluate((cell) => ({
+    indicator: getComputedStyle(cell, '::after').content,
+    cursor: getComputedStyle(cell).cursor,
+  }))).toEqual({ indicator: 'none', cursor: 'auto' });
+});
+
 /** The value of an upstream colour variable, resolved inside the content. */
 function upstreamColour(page: Page, variable: string) {
   return page.evaluate((name) => {
