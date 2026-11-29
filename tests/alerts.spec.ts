@@ -113,12 +113,12 @@ async function swapInGitHubAlert(page: Page, block: Locator, { type, title, octi
 /**
  * Counts the pixels of two screenshots of the same size that differ by more
  * than `tolerance` in any channel. An Octicon drawn through a CSS mask and
- * the same path drawn as inline SVG differ at a few edge pixels, by up to
- * about 20 in 255, by where the icon falls between pixels. Anything that
- * moves by a pixel, and text smoothed another way, differ by far more. The
- * test page runs without JS, so a blank page of its own decodes the images.
+ * the same path drawn as inline SVG differ at a few edge pixels, by up to 18
+ * in 255, by where the icon falls between pixels. Anything that moves by a
+ * pixel, and text smoothed another way, differ by far more. The test page
+ * runs without JS, so a blank page of its own decodes the images.
  */
-async function differingPixels(browser: Browser, a: Buffer, b: Buffer, tolerance = 32) {
+async function differingPixels(browser: Browser, a: Buffer, b: Buffer, tolerance = 24) {
   const page = await browser.newPage();
   try {
     return await page.evaluate(async ({ images, tolerance }) => {
@@ -217,6 +217,28 @@ for (const javaScriptEnabled of [false, true]) {
     });
   });
 }
+
+test('a heading or a rule in an alert has the space above it that GitHub gives it', async ({ page, openSample }) => {
+  await openSample('alerts');
+  // Org exports no heading inside a block, but an export block can hold one, and ----- makes a rule.
+  const content = '<p>One</p><h3>Two</h3><p>Three</p><hr><p>Four</p>';
+  const layouts = await page.locator('#content').evaluate((root, content) => {
+    root.insertAdjacentHTML('beforeend', [
+      `<div class="note" id="spacing-org">${content}</div>`,
+      `<div class="markdown-alert markdown-alert-note" id="spacing-github"><p class="markdown-alert-title">Note</p>${content}</div>`,
+    ].join(''));
+    return ['spacing-org', 'spacing-github'].map((id) => {
+      const alert = document.getElementById(id) as HTMLElement;
+      const top = alert.getBoundingClientRect().top;
+      return [...alert.querySelectorAll(':scope > :not(.markdown-alert-title)')]
+        .map((element) => `${element.localName} at ${element.getBoundingClientRect().top - top}`);
+    });
+  }, content);
+  expect(layouts[0]).toEqual(layouts[1]);
+  // The heading's 24px top margin and the paragraph's 16px bottom margin collapse to 24px, as on GitHub.
+  const [paragraph, heading] = await page.locator('#spacing-org').evaluate((alert) => [...alert.children].slice(0, 2).map((element) => element.getBoundingClientRect()));
+  expect(heading.top - paragraph.bottom).toBe(24);
+});
 
 test('a div that is not one of the five alerts stays plain', async ({ page, openSample }) => {
   await openSample('alerts');
