@@ -387,6 +387,9 @@ faded, which follows the same setting.
 - [Docker](https://www.docker.com/). The sample pages export in a pinned Emacs
   image, and the tests run Chromium in Playwright's pinned Linux image. You do
   not need Emacs or a local browser.
+- Git and bash. The release job's tests run `scripts/release.sh` in scratch
+  git repositories. On Windows they use the bash that comes with Git for
+  Windows, not `bash` on PATH, which can be WSL's.
 
 ### Recipes
 
@@ -413,9 +416,10 @@ src/js/*.js         feature modules
 src/js/lib/*.js     rules that several feature modules share
 samples/*.org       sample pages, with invented content
 docker/Dockerfile   Emacs 31.1 with Org 9.8.13 from GNU ELPA and htmlize from NonGNU ELPA
-scripts/            the build, the export, the local pages and the test runner that the recipes call
+scripts/            the build, the export, the local pages and the test runner that the recipes call,
+                    and release.sh and purge.mjs, which the release workflow calls
 tests/              Playwright tests, and screenshot baselines in tests/__screenshots__/
-.github/            the CI workflow and the Dependabot settings
+.github/            the CI and release workflows, and the Dependabot settings
 ```
 
 ### How the tests see unreleased files
@@ -509,7 +513,9 @@ Because the images are the same, baselines that you make with
 `just test-update-screenshots` pass in CI unchanged.
 
 A pull request from a branch of this repo runs CI twice, once for the push and
-once for the pull request. That is expected.
+once for the pull request. That is expected. A push to `main` also starts the
+release workflow, which runs the same checks again before it cuts a release
+(see [Releases](#releases)).
 
 When a test fails, the run keeps Playwright's HTML report as an artifact,
 `playwright-report-attempt-<n>`, for 30 days. It holds the expected, actual
@@ -551,7 +557,71 @@ to the theme. Update the baselines in the same way.
 
 ### Releases
 
-Not built yet: see issue #13.
+A push to `main` cuts a release when its commits call for one.
+`.github/workflows/release.yml` reads the message of each commit since the
+last release, in the [Conventional Commits](https://www.conventionalcommits.org/)
+form `type(scope): summary`:
+
+| Commit message | Release |
+|:--|:--|
+| `fix: …` or `fix(scope): …` | A patch, such as v1.4.2 to v1.4.3. |
+| `feat: …` or `feat(scope): …` | A minor, such as v1.4.2 to v1.5.0. |
+| `!` before the colon, such as `feat!: …` or `refactor(toc)!: …`, or a line in the body that starts with `BREAKING CHANGE: ` | A major, such as v1.4.2 to v2.0.0, whatever the type. |
+| Any other type, such as `docs`, `test`, `ci`, `build`, `chore` or `refactor` | No release. |
+
+The commit that asks for the most decides, so a `feat` and two `fix` commits
+cut a minor. `BREAKING-CHANGE: ` counts as `BREAKING CHANGE: `, and a type
+counts in any case, so `Fix:` is a `fix`. Merge commits do not count. The
+first release is v1.0.0. Pick the type for what the change does to the pages
+that link the theme: a `fix` or a `feat` reaches every page that links `@1`
+at once, and a change to the tests, the docs or CI reaches none.
+
+The release workflow does this:
+
+1. **Decides.** `scripts/release.sh plan` works out the next version. When no
+   release is due, the run stops here.
+2. **Checks.** It runs `just setup` and `just test` on the commit, the same
+   checks as CI. A commit that fails them cuts no release.
+3. **Commits beside `main`.** It makes a release-only commit on top of
+   `main`'s head that adds the built `dist/` with `git add -f`, and tags it
+   `vX.Y.Z`. It pushes the tag only, never `main`, so `main` never holds
+   `dist/`. jsDelivr serves the theme's files from the tag.
+4. **Writes the GitHub release.** Its notes list the release's commits,
+   under Breaking changes, Features, Fixes and Other changes.
+5. **Purges jsDelivr's cache** of the `@1` URLs of `github.setup`,
+   `dist/github.css` and `dist/github.js`, so that pages get the new release
+   at once. jsDelivr can throttle a purge. A failed or throttled purge fails
+   the run: re-run the failed job after the time that its error gives.
+
+The tags sit beside `main`, not on it, so `git describe` on `main` cannot find
+the last release. To see the last release, and the release that your branch
+cuts when it reaches `main`:
+
+```sh
+git fetch --tags
+bash scripts/release.sh last
+bash scripts/release.sh next
+```
+
+On Windows, run them in Git Bash, because `bash` in PowerShell can be WSL's.
+`next` prints nothing when no release is due.
+
+When pushes to `main` come close together, or a run is re-run:
+
+- **One run at a time.** While a run goes, GitHub keeps one more run
+  waiting, and a newer push to `main` takes its place. The newer run
+  releases the commits of the run that it replaced too, so a burst of merges
+  cuts one release.
+- **Only `main`'s head.** A run whose commit is no longer the head of `main`
+  releases nothing and says so. The run for the newer push releases its
+  commits.
+- **No second tag.** A pushed tag is never moved or deleted. A re-run after
+  the tag was pushed tags nothing: it writes the GitHub release if that is
+  missing, and purges again.
+
+A `feat` or a breaking change cuts its release as soon as it reaches `main`,
+so do the Firefox and Safari check below on its branch, before it reaches
+`main`.
 
 ### Checking Firefox and Safari
 
@@ -563,10 +633,11 @@ another. Work through the whole list in Firefox, then again in Safari.
 
 #### Get the pages
 
-1. Check out `main` and pull. Run `just setup` in a new checkout, and again
-   whenever a dependency has changed since you last ran it. Without it,
-   `just local-pages` stops with `Cannot find package 'esbuild'`.
-2. Run `just local-pages`. It builds the theme from `main`, exports every
+1. Check out the branch that cuts the release, and pull. Run `just setup` in
+   a new checkout, and again whenever a dependency has changed since you last
+   ran it. Without it, `just local-pages` stops with
+   `Cannot find package 'esbuild'`.
+2. Run `just local-pages`. It builds the theme from the branch, exports every
    sample page, and copies the pages to `out/local/` with the theme's
    `github.css` and `github.js` beside them. Do not check the pages in
    `out/samples/`: they link the theme on jsDelivr, which serves only
@@ -680,14 +751,11 @@ Light and dark mode, with the operating system in dark mode:
 - File each bug as its own issue. Give the page, the step, the browser and
   its version, the operating system, what you saw and what you expected. A
   screenshot helps.
-- If the bug must be fixed before the release, make it block the release.
-  For v1.0.0 that is the release job,
-  [#13](https://github.com/chrisleaman/org-html-github/issues/13): on the
-  bug's page, click **Relationships** in the sidebar, choose **Mark as
-  blocking**, and pick #13.
+- If the bug must be fixed before the release, fix it before the branch
+  reaches `main`, because the push to `main` cuts the release (see
+  [Releases](#releases)).
 - When both browsers pass, say so on the check's issue, with each browser's
-  version and the commit of `main` that you checked
-  (`git rev-parse --short HEAD`).
+  version and the commit that you checked (`git rev-parse --short HEAD`).
 
 ## Licence
 
