@@ -143,6 +143,8 @@ A list item that starts with an Org checkbox shows as a GitHub task-list item:
   GitHub.
 - A statistics cookie such as `[1/2]` or `[33%]`, in a heading or an item,
   shows as inline code.
+- A checkbox in a description list (`- [X] term :: text`) keeps its `[X]`
+  text, because GitHub has nothing like it.
 
 The theme's JS makes the boxes. Without JS, each item shows its checkbox as
 Org text, such as `[X]`.
