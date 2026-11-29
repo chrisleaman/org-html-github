@@ -201,14 +201,16 @@ does not move.
   lists.
 - **The end of the page.** The last few sections of a page never reach the
   top of the screen. Near the bottom of the page, the highlight moves ahead of
-  the top of the screen, so that each of them gets its turn, and then the
-  footnotes. The footnotes are in no section that the table of contents lists,
-  so while they are highlighted, no link is.
+  the top of the screen, so that each of them gets its turn. While the
+  footnotes are on screen at the bottom of the page, no link is highlighted,
+  because the table of contents does not list them.
 - **Links.** A click on a link to a place in the page highlights that place's
   section at once. The highlight stays there while the page scrolls to it,
-  smoothly or not, and until the page scrolls again. A page opened at a `#`
-  link highlights that section in the same way. The theme itself does not
-  turn on smooth scrolling.
+  smoothly or not, and until the page scrolls again. Back and Forward to a
+  `#` link, and a page opened at one, highlight that section in the same way.
+  A reload puts back the scroll position that the page had, so the highlight
+  follows that position instead. The theme itself does not turn on smooth
+  scrolling.
 - **Pages that change.** When an image loads, the sections below it move, and
   the highlight follows them without a scroll.
 
