@@ -62,11 +62,46 @@ A file's own `#+HTML_HEAD` lines are added to the theme's lines.
 
 ### Alerts
 
-Not built yet: see issue #4.
+A `note`, `tip`, `important`, `warning` or `caution` block looks like GitHub's
+alert of the same name, with its icon, its title and a coloured bar:
+
+```org
+#+begin_warning
+Back up the survey folder before you prune it.
+#+end_warning
+```
+
+The theme shows that block as GitHub shows this alert:
+
+> [!WARNING]
+> Back up the survey folder before you prune it.
+
+Org reads block names in any case, so `#+BEGIN_WARNING` works too. An alert
+can hold anything that a section can, such as lists and code blocks. Other
+special blocks stay plain.
 
 ### Labels
 
-Not built yet: see issue #4.
+TODO keywords, priorities and tags look like GitHub's rounded labels, in the
+headings and in the table of contents. Timestamps, such as `<2026-03-14 Sat>`,
+are muted.
+
+```org
+#+TODO: TODO NEXT | DONE CANCELLED
+#+OPTIONS: pri:t
+
+* NEXT [#A] Replace the handrail :safety:steel:
+```
+
+| Org | Label |
+|:--|:--|
+| `TODO`, and a keyword before the `\|` in `#+TODO`, such as `NEXT` | Green, as GitHub marks an open issue |
+| `DONE`, and a keyword after the `\|`, such as `CANCELLED` | Purple, as GitHub marks a completed issue |
+| A priority, such as `[#A]` | Yellow |
+| Each tag, such as `safety` | Blue |
+
+Org exports priorities only when a file sets `pri:t` in its own `#+OPTIONS`
+line, as in the example.
 
 ### Code blocks
 
