@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { purge, purgeProblems, purgeUrls } from '../scripts/purge.mjs';
+import { errorAnnotation, purge, purgeProblems, purgeUrls } from '../scripts/purge.mjs';
 
 const setup = readFileSync(fileURLToPath(new URL('../github.setup', import.meta.url)), 'utf8');
 const urls = purgeUrls(setup);
@@ -105,6 +105,11 @@ test('purge asks for every URL even when one fails, and then rejects with each p
     '/gh/chrisleaman/org-html-github@1/dist/github.js: jsDelivr answered HTTP 500',
   ].join('\n'));
   expect(calls).toEqual(urls);
+});
+
+test('the error annotation escapes %, CR and LF in its message, and : and , in its title, as GitHub\'s workflow commands need', () => {
+  expect(errorAnnotation('Purge: failed, again', '100% failed\r\nfor /gh/a/b@1/x: HTTP 503\n'))
+    .toBe('::error title=Purge%3A failed%2C again::100%25 failed%0D%0Afor /gh/a/b@1/x: HTTP 503%0A');
 });
 
 test('a purge that cannot reach jsDelivr fails', async () => {

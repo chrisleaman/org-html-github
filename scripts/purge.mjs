@@ -89,16 +89,28 @@ export async function purge(urls, { fetch = globalThis.fetch, log = () => {} } =
   if (problems.length > 0) throw new Error(`The jsDelivr purge failed:\n${problems.join('\n')}`);
 }
 
+/**
+ * Returns a GitHub Actions error annotation, which puts the message on the
+ * run's summary page. It escapes the text as workflow commands need: %, CR
+ * and LF in both parts, and : and , in the title too.
+ *
+ * @param {string} title
+ * @param {string} message
+ * @returns {string}
+ */
+export function errorAnnotation(title, message) {
+  const data = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  const property = (text) => data(text).replaceAll(':', '%3A').replaceAll(',', '%2C');
+  return `::error title=${property(title)}::${data(message)}`;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const setup = readFileSync(path.join(root, 'github.setup'), 'utf8');
     await purge(purgeUrls(setup), { log: console.log });
   } catch (error) {
     console.error(error.message);
-    // In GitHub Actions, an error annotation also puts the failure on the run's summary page.
-    if (process.env.GITHUB_ACTIONS === 'true') {
-      console.log(`::error title=jsDelivr purge failed::${error.message.replaceAll('\n', '%0A')}`);
-    }
+    if (process.env.GITHUB_ACTIONS === 'true') console.log(errorAnnotation('jsDelivr purge failed', error.message));
     process.exit(1);
   }
 }
