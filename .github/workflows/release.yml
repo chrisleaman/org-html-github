@@ -16,9 +16,10 @@
 # - demo exports the release's sample pages with the URL form of the setup
 #   file, so that they load the theme from jsDelivr, as users' pages do. It
 #   can only read the repo.
-# - deploy deploys them to GitHub Pages. It alone can.
+# - deploy deploys them to GitHub Pages, unless a newer release has come out
+#   since the demo job ran. It alone can deploy.
 #
-# A run by hand builds and deploys the demo of the last release, and skips
+# A run by hand builds and deploys the demo of the newest release, and skips
 # the three release jobs, so it never tags, releases or purges.
 #
 # scripts/release.sh holds the git logic. The README's Releases section says
@@ -40,19 +41,18 @@ on:
 permissions:
   contents: read
 
-# One run at a time, and none cancelled while it runs, so that two runs never
-# tag at once. GitHub keeps one waiting run: a newer push to main replaces
-# it, and the newer run releases the replaced run's commits too. A run whose
-# commit is no longer main's head releases nothing (release.sh plan says
-# stale), so a rerun of an older run cannot tag behind a newer release.
+# One push's run at a time, and none cancelled while it runs, so that two
+# runs never tag at once. GitHub keeps one waiting run: a newer push to main
+# replaces it, and the newer run releases the replaced run's commits too. A
+# run whose commit is no longer main's head releases nothing (release.sh plan
+# says stale), so a rerun of an older run cannot tag behind a newer release.
 #
-# A run by hand on main joins the same queue, so it never deploys the demo
-# while a release is being cut. Like any newer run, it replaces a waiting run,
-# so start it only when no run waits. A run by hand on another branch does
-# nothing, and gets a queue of its own, so that it cannot cancel a waiting run
-# for main.
+# A run by hand cuts no release, so it gets a queue of its own. In the
+# release queue, it could replace a waiting push's run, and that push's
+# commits would wait for the next push to be released. The deploy job has a
+# queue of its own instead, so that two deploys never overlap.
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && 'release' || format('release-elsewhere-{0}', github.run_id) }}
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'release' || format('release-by-hand-{0}', github.run_id) }}
   cancel-in-progress: false
 
 # GitHub runs a step with shell: bash as bash -eo pipefail, so that a command
@@ -250,19 +250,37 @@ jobs:
       ((github.event_name == 'push' && needs.purge.result == 'success') ||
       github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Up to ten minutes of it can be spent waiting for jsDelivr.
+    timeout-minutes: 30
     outputs:
+      # The release that this job built the demo of, for the deploy job's
+      # check that no newer release has come out since.
+      tag: ${{ steps.release.outputs.tag }}
       # An artifact name of its own for each attempt, so that a re-run of
       # this job does not clash with the artifact of the attempt before, and
       # a re-run of the deploy job alone deploys the one that this job made.
       artifact: github-pages-attempt-${{ github.run_attempt }}
     steps:
-      # Every commit and tag, and origin/main, to find the last release and
+      # Every commit and tag, and origin/main, to find the newest release and
       # read its files.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # The newest release on main, the one that @1 serves. On a push, that
+      # is the release that the release job cut or finished, since push runs
+      # go one at a time. Taken from origin/main, not from this run's commit,
+      # so that a re-run of an older run builds the newest release too.
+      - name: Find the newest release on main
+        id: release
+        run: |
+          tag=$(bash scripts/release.sh last origin/main)
+          if [ -z "$tag" ]; then
+            echo '::error title=Live demo::There is no release to build the demo of'
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # scripts/demo.mjs needs Node alone, no packages. The export runs in
       # Docker, in the pinned Emacs image.
@@ -270,19 +288,17 @@ jobs:
         with:
           node-version: 26
 
-      # The newest release on main, the one that @1 serves: on a push, the
-      # release that the release job cut or finished, since runs on main go
-      # one at a time. Taken from origin/main, not from this run's commit, so
-      # that a re-run of an older run deploys the newest release too, not its
-      # own. The script reads the sample pages from the tag, not from main.
+      # The same just version as ci.yml. Bump both by hand.
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+
+      # The recipe reads the sample pages from the tag, not from main, and
+      # first waits for jsDelivr to serve the tag's files at @1.
       - name: Export the release's sample pages against jsDelivr's @1 files
-        run: |
-          tag=$(bash scripts/release.sh last origin/main)
-          if [ -z "$tag" ]; then
-            echo '::error title=Live demo::There is no release to build the demo of'
-            exit 1
-          fi
-          node scripts/demo.mjs --release "$tag"
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: just demo "$TAG"
 
       # Kept for a week, as dist/ is, so that the deploy job alone can be
       # re-run for that long.
@@ -301,7 +317,15 @@ jobs:
       needs.demo.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # One deploy at a time, in every run. With the check below, a run by hand
+    # that built an older release cannot deploy after a push's run deployed
+    # a newer one.
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     permissions:
+      # To read the tags, for the check below.
+      contents: read
       # To deploy to GitHub Pages, and to prove to Pages which run deploys.
       pages: write
       id-token: write
@@ -309,9 +333,32 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # No checkout: the job deploys the artifact that the demo job made.
+      # Every commit and tag, and origin/main, to find the newest release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A newer release than the one that the demo job built means that this
+      # demo is out of date, and the newer release's own run deploys its
+      # demo. So the job deploys nothing then, and still passes.
+      - name: Check that the demo's release is still the newest on main
+        id: newest
+        env:
+          TAG: ${{ needs.demo.outputs.tag }}
+        run: |
+          newest=$(bash scripts/release.sh last origin/main)
+          if [ "$newest" = "$TAG" ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Live demo::This run built the demo of $TAG, but $newest is newer, so it deploys nothing. The run for $newest deploys that release's demo."
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      # Deploys the artifact that the demo job made.
       - name: Deploy the demo to GitHub Pages
         id: deployment
+        if: steps.newest.outputs.deploy == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: ${{ needs.demo.outputs.artifact }}
