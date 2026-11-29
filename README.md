@@ -700,9 +700,10 @@ purge:
   `main`. If a newer release has come out since the demo job ran, the job
   deploys nothing, passes, and says so in a notice: the newer release's run
   deploys its own demo. Otherwise it deploys `out/demo/` to GitHub Pages. It
-  is the only job that can, and only one deploy runs at a time. If it fails,
-  re-run the failed jobs within a week, while the demo job's artifact is
-  kept. After that, run the workflow by hand.
+  is the only job that can, and only one deploy runs at a time. While one
+  runs, GitHub keeps one more deploy waiting, and a third cancels the waiting
+  one. So if a release run's deploy job shows as cancelled, or fails, run the
+  workflow by hand, as below.
 
 If the demo job still finds the release before at `@1` after its ten
 minutes, the purge did not take. Wait a few minutes more, so that a new purge
@@ -710,6 +711,9 @@ is not throttled. Then open the release's run, and re-run its purge job: open
 the purge job's menu in the run's graph, and choose **Re-run job**. GitHub
 re-runs the jobs after it too, so the demo and deploy jobs build and deploy
 the demo again. A run by hand does not help here, because it never purges.
+The re-run puts the release run back in the release queue, so the rule
+**Re-run the newest run only** in [Releases](#releases) applies: re-run the
+purge job of the newest release run only, and only when no run is waiting.
 
 To deploy the demo of the newest release without a release, run the workflow
 by hand. On GitHub, open **Actions**, then **Release**, and click **Run
