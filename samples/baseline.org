@@ -72,6 +72,26 @@ the gulls stand still on the breakwater
 Every survey point is marked with a painted ring.
 #+end_center
 
+* Headings
+
+Headings go six levels deep. Org exports a level-six heading as an h7
+element, which HTML lacks, so the theme gives it the look of the deepest
+markdown heading.
+
+** Level two
+
+*** Level three
+
+**** Level four
+
+***** Level five
+
+The deepest heading that markdown has.
+
+****** Level six
+
+One level deeper than markdown goes.
+
 * Targets
 
 Depths are measured from <<chart-datum>>chart datum, the lowest level that

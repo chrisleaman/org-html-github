@@ -27,6 +27,22 @@
   border-bottom: 1px solid var(--borderColor-muted);
 }
 
+/*
+ * ox-html starts sections at <h2>, and the setup file's H:6 keeps six levels
+ * as headings, so a level-6 heading exports as <h7>. HTML has no such
+ * element, and the browser shows it inline as plain text. It gets the
+ * upstream look of <h6>, the deepest markdown heading.
+ */
+.markdown-body h7 {
+  display: block;
+  margin-top: var(--base-size-24);
+  margin-bottom: var(--base-size-16);
+  font-size: .85em;
+  font-weight: var(--base-text-weight-semibold, 600);
+  line-height: 1.25;
+  color: var(--fgColor-muted);
+}
+
 /* Captions: muted and smaller than the text, with the number in the text colour. */
 .markdown-body figcaption,
 .markdown-body caption,

@@ -153,6 +153,19 @@ test('a heavier rule separates a table\'s row groups, and none sits above the fi
   expect(await css(second, 'border-top-color')).toBe(await upstreamColour(page, '--borderColor-default'));
 });
 
+test('a level-6 heading, exported as an h7, is a block that looks like the h6 above it', async ({ page }) => {
+  // ox-html starts at <h2> and H:6 keeps six levels as headings, so the
+  // sixth is an <h7>, an element that HTML does not have.
+  const h7 = page.locator('h7', { hasText: 'Level six' });
+  await expect(h7).toHaveCount(1);
+  expect(await css(h7, 'display')).toBe('block');
+  const h6 = page.locator('h6', { hasText: 'Level five' });
+  for (const property of ['font-size', 'font-weight', 'line-height', 'color', 'margin-top', 'margin-bottom']) {
+    expect(await css(h7, property), property).toBe(await css(h6, property));
+  }
+  expect(await css(h7, 'color')).toBe(await upstreamColour(page, '--fgColor-muted'));
+});
+
 test.describe('blocks', () => {
   test('an example block looks like a source block', async ({ page }) => {
     const example = page.locator('pre.example');
