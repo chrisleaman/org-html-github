@@ -37,7 +37,30 @@ function scratchEnv(dir: string): NodeJS.ProcessEnv {
     GIT_COMMITTER_NAME: 'Test',
     GIT_COMMITTER_EMAIL: 'test@example.invalid',
     GIT_TERMINAL_PROMPT: '0',
+    GIT_MERGE_AUTOEDIT: 'no',
   };
+}
+
+/**
+ * The text of one line of Markdown outside its code spans, by CommonMark's
+ * rule: a run of n backticks opens a span that the next run of exactly n
+ * backticks closes, and a run that nothing closes is plain text. GitHub links
+ * no @-mention inside a code span.
+ */
+function outsideCodeSpans(line: string): string {
+  const runs = [...line.matchAll(/`+/g)];
+  let outside = '';
+  let from = 0;
+  for (let i = 0; i < runs.length; i += 1) {
+    const open = runs[i];
+    const closeAt = runs.findIndex((run, j) => j > i && run[0].length === open[0].length);
+    if (closeAt === -1) continue;
+    const close = runs[closeAt];
+    outside += line.slice(from, open.index);
+    from = close.index! + close[0].length;
+    i = closeAt;
+  }
+  return outside + line.slice(from);
 }
 
 interface Run {
@@ -56,11 +79,15 @@ class Clone {
     return execFileSync('git', args, { cwd: this.dir, env: this.env, encoding: 'utf8', stdio: 'pipe' }).trim();
   }
 
-  /** Commits a change with exactly this message, and returns the commit. */
+  /**
+   * Commits a change with exactly this message, and returns the commit. Each
+   * change is a new file, so that merging two branches never conflicts.
+   */
   commit(message: string): string {
     this.changes += 1;
-    writeFileSync(path.join(this.dir, 'notes.txt'), `${this.changes}\n`, { flag: 'a' });
-    this.git('add', 'notes.txt');
+    const file = `${path.basename(this.dir)}-${this.changes}.txt`;
+    writeFileSync(path.join(this.dir, file), `${this.changes}\n`);
+    this.git('add', file);
     execFileSync('git', ['commit', '--quiet', '--cleanup=verbatim', '--file=-'], {
       cwd: this.dir, env: this.env, input: message,
     });
@@ -195,6 +222,34 @@ test.describe('the next version', () => {
     });
   }
 
+  test('a BREAKING CHANGE footer gives a major on a type that cuts no release too', () => {
+    const repo = scratch();
+    repo.commitAndPush('feat: add the sidebar');
+    repo.releaseBesideMain('v1.4.2');
+    repo.commitAndPush('docs: drop the old class names from the README\n\nBREAKING CHANGE: the old class names are gone\n');
+    expect(repo.output('next')).toBe('v2.0.0\n');
+  });
+
+  test('a merge commit does not count, but the commits that it merges do', () => {
+    const repo = scratch();
+    repo.commitAndPush('feat: add the sidebar');
+    repo.releaseBesideMain('v1.0.0');
+    repo.git('switch', '--quiet', '--create', 'side');
+    repo.commit('docs: describe the sidebar');
+    repo.git('switch', '--quiet', 'main');
+    repo.commit('test: cover the sidebar');
+    repo.git('merge', '--quiet', '--no-ff', '--message', 'feat: merge the side branch', 'side');
+    repo.git('push', '--quiet', 'origin', 'main');
+    expect(repo.git('rev-list', '--merges', '--count', 'v1.0.0^..main')).toBe('1');
+    expect(repo.output('next')).toBe('');
+
+    repo.git('switch', '--quiet', 'side');
+    repo.commit('fix: keep the sidebar on screen');
+    repo.git('switch', '--quiet', 'main');
+    repo.git('merge', '--quiet', '--no-ff', '--message', 'Merge branch side', 'side');
+    expect(repo.output('next')).toBe('v1.0.1\n');
+  });
+
   test('BREAKING CHANGE counts only at the start of a line of the body', () => {
     const repo = scratch();
     repo.commitAndPush('feat: add the sidebar');
@@ -299,6 +354,15 @@ test.describe('the plan', () => {
     const repo = scratch();
     repo.commitAndPush('docs: describe the project');
     expect(repo.output('plan')).toBe('state=none\ntag=\n');
+  });
+
+  test('fails, and prints no state, when it cannot reach the remote', () => {
+    const repo = scratch();
+    repo.commitAndPush('feat: add the sidebar');
+    repo.git('remote', 'set-url', 'origin', path.join(path.dirname(repo.dir), 'missing.git'));
+    const result = repo.run('plan');
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toBe('');
   });
 
   test('says stale when main on the remote has moved past this commit', () => {
@@ -468,6 +532,34 @@ test.describe('the release notes', () => {
       `- docs: describe the filters (${short(docs)})`,
       '',
     ].join('\n'));
+  });
+
+  test('put each word with an @ in a code span, so that no subject mentions anyone, and keep issue links', () => {
+    const repo = scratch();
+    repo.commitAndPush(
+      'chore(deps-dev): bump @playwright/test from 1.65.0 to 1.65.1',
+      'fix: thank @someone and @an-org/a-team for the report (#13)',
+      'docs: say `@code` is a decorator, inside a `b @c d` span',
+      'fix: write to user@example.invalid',
+      'docs: an unclosed ``` run, and an @tail`',
+    );
+    repo.writeDist();
+    repo.output('commit', 'v1.0.0');
+
+    const lines = repo.output('notes', 'v1.0.0').split('\n');
+    expect(lines).toContainEqual(expect.stringMatching(
+      /^- chore\(deps-dev\): bump `@playwright\/test` from 1\.65\.0 to 1\.65\.1 \([0-9a-f]+\)$/,
+    ));
+    for (const line of lines) {
+      expect(outsideCodeSpans(line), line).not.toContain('@');
+    }
+    expect(lines.some((line) => outsideCodeSpans(line).includes('(#13)'))).toBe(true);
+  });
+
+  test('the code-span reader that the test above uses sees a mention outside a span', () => {
+    expect(outsideCodeSpans('a `b` @c')).toBe('a  @c');
+    expect(outsideCodeSpans('a ``b` @c``')).toBe('a ');
+    expect(outsideCodeSpans('an unclosed `` @c')).toBe('an unclosed `` @c');
   });
 
   test('of the first release list every commit, and leave out empty kinds', () => {

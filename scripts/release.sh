@@ -198,8 +198,39 @@ push_tag() {
   [ "$remote_tag" = "$local_tag" ] || die "the remote has $tag at ${remote_tag:-nothing}, not at $local_tag"
 }
 
+# Copies Markdown lines from stdin with each word that holds an @ in a code
+# span, so that GitHub links no @-mention in the release notes and notifies
+# no one. The fence is one backtick longer than the longest run of backticks
+# on the line, so it pairs only with itself, whatever code spans the line
+# has, open or not. A word that starts or ends with a backtick gets a space
+# inside the fence, which CommonMark drops.
+quote_mentions() {
+  # shellcheck disable=SC2016 # $0 and the backticks are awk's, not the shell's.
+  awk '{
+    longest = 0
+    rest = $0
+    while (match(rest, /`+/)) {
+      if (RLENGTH > longest) longest = RLENGTH
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+    fence = "`"
+    for (i = 0; i < longest; i++) fence = fence "`"
+    n = split($0, words, "[ ]")
+    line = ""
+    for (i = 1; i <= n; i++) {
+      word = words[i]
+      if (index(word, "@") > 0) {
+        pad = (word ~ /^`/ || word ~ /`$/) ? " " : ""
+        word = fence pad word pad fence
+      }
+      line = (i == 1) ? word : line " " word
+    }
+    print line
+  }'
+}
+
 # Prints the release notes of <tag>: each commit since the release before
-# it, as one line under its kind.
+# it, as one line under its kind. An issue number in a subject still links.
 notes() {
   local tag=$1 main previous hash message line
   local breaking='' features='' fixes='' other='' first=1
@@ -223,7 +254,7 @@ notes() {
     [ -n "${section#*:}" ] || continue
     if [ "$first" = 1 ]; then first=0; else printf '\n'; fi
     printf '## %s\n\n%s' "${section%%:*}" "${section#*:}"
-  done
+  done | quote_mentions
 }
 
 cd "$(git rev-parse --show-toplevel)"
