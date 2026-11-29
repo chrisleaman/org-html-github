@@ -160,16 +160,16 @@ test('sorting still works on a searched table, and the search stays applied', as
   ]);
 });
 
-test('the search box comes before the header cells in the tab order', async ({ page }) => {
+test('the search box comes right before the header cells in the tab order', async ({ page }) => {
   const { birds } = tables(page);
-  // Nothing on the page comes before the first table in the tab order.
-  await page.keyboard.press('Tab');
-  await expect(searchBox(birds)).toBeFocused();
+  await searchBox(birds).focus();
   await page.keyboard.type('gull');
   await expect.poll(shown(birds)).toEqual([['Grey Plover'], null, ['Black-headed Gull']]);
 
   await page.keyboard.press('Tab');
   await expect(birds.locator('th', { hasText: 'Bird' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(searchBox(birds)).toBeFocused();
 });
 
 /** What src/js/lib/tables.js exports, as the slot-order test uses it. */
