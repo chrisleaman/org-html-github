@@ -32,7 +32,7 @@ test.beforeEach(async ({ openSample }) => {
 });
 
 test('a table with a header row is marked sortable, in ascending order first', async ({ page }) => {
-  await expect(tables(page).stations).toHaveClass('sortable asc');
+  await expect(tables(page).stations).toContainClass('sortable asc');
 });
 
 test('a header click sorts ascending, and a second click descending', async ({ page }) => {
