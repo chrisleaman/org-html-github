@@ -124,7 +124,28 @@ Not built yet: see issue #11.
 
 ### Checkboxes
 
-Not built yet: see issue #6.
+A list item that starts with an Org checkbox shows as a GitHub task-list item:
+
+```org
+- [X] Charge the GPS unit
+- [ ] Print the quadrat sheets
+- [-] Waders [1/2]
+  - [X] Patch the left knee
+  - [ ] Borrow a second pair
+```
+
+- `[X]` shows as a ticked box, `[ ]` as an empty box, and `[-]` as a box
+  with a dash, for an item whose sub-items are only partly done.
+- The boxes are read-only, as on GitHub. Tick a box in the Org file and
+  export again.
+- A list can mix items with and without a checkbox, and checkbox lists can
+  nest. In a numbered list the boxes take the place of the numbers, as on
+  GitHub.
+- A statistics cookie such as `[1/2]` or `[33%]`, in a heading or an item,
+  shows as inline code.
+
+The theme's JS makes the boxes. Without JS, each item shows its checkbox as
+Org text, such as `[X]`.
 
 ### Light and dark mode
 
