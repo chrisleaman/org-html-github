@@ -114,6 +114,23 @@ test.describe('syntax colours', () => {
     const colour = (locator: typeof block) => locator.evaluate((element) => getComputedStyle(element).color);
     expect(await colour(inline)).toBe(await colour(block));
   });
+
+  test('every line number looks the same, inside a coloured span or not', async ({ page, openSample }) => {
+    await openSample('code');
+    const numbers = await page.locator('.src .linenr').evaluateAll((list) => list.map((number) => {
+      const style = getComputedStyle(number);
+      return {
+        look: JSON.stringify([style.color, style.fontWeight, style.fontStyle, style.backgroundColor]),
+        inside: number.parentElement!.className,
+      };
+    }));
+    // ox-html puts a number inside a span that runs across the end of the
+    // line before: here a bold Org title, a comment and coloured diff lines.
+    expect(numbers.map(({ inside }) => inside)).toEqual(expect.arrayContaining([
+      'org-org-document-title', 'org-comment', 'org-diff-removed', 'org-diff-added',
+    ]));
+    expect([...new Set(numbers.map(({ look }) => look))]).toHaveLength(1);
+  });
 });
 
 test.describe('inline colours', () => {
@@ -244,4 +261,36 @@ test.describe('copy button', () => {
       await expect(frame).toHaveScreenshot(`copied-${colorScheme}.png`);
     });
   }
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('the toolbar always shows, above the first line of code', async ({ page }) => {
+    await openSecureSample(page, 'code');
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+    const frames = await page.locator('.code-frame').evaluateAll((list) => list.map((frame) => {
+      const toolbar = frame.querySelector('.code-toolbar')!;
+      // The box of the first character of code, which is on the first line.
+      const walker = document.createTreeWalker(frame.querySelector('pre')!, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => (node.parentElement!.closest('.linenr') || !node.textContent!.trim()
+          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      });
+      const text = walker.nextNode()!;
+      const range = document.createRange();
+      range.setStart(text, text.textContent!.search(/\S/));
+      range.setEnd(text, text.textContent!.search(/\S/) + 1);
+      return {
+        language: frame.querySelector('.code-language')?.textContent ?? '',
+        opacity: getComputedStyle(toolbar).opacity,
+        toolbarBottom: toolbar.getBoundingClientRect().bottom,
+        firstLineTop: range.getBoundingClientRect().top,
+      };
+    }));
+    expect(frames).toHaveLength(7);
+    for (const { language, opacity, toolbarBottom, firstLineTop } of frames) {
+      expect(opacity, language).toBe('1');
+      expect(toolbarBottom, language).toBeLessThanOrEqual(firstLineTop);
+    }
+  });
 });

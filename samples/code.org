@@ -50,7 +50,10 @@ class Tide:
 
 * Org
 
-#+begin_src org
+Line numbers here and in the diff below keep their own look inside a title,
+a heading or an added line.
+
+#+begin_src org -n
 ,#+TITLE: Tide log
 ,#+AUTHOR: Saltmarsh
 ,#+OPTIONS: toc:nil
@@ -68,7 +71,6 @@ SCHEDULED: <2026-03-11 Wed>
 ,*** Notes
 - Datum :: Heights are relative to chart datum.
 - Words can be *bold*, /italic/, _underlined_, =verbatim= or ~code~.[fn:1]
-
 ,#+begin_example
 06:12  2.1 m
 ,#+end_example
@@ -104,7 +106,7 @@ static int print_height(const char *station, double metres) {
 
 * Diff
 
-#+begin_src diff
+#+begin_src diff -n
 --- a/stations.txt
 +++ b/stations.txt
 @@ -1,3 +1,3 @@ coast north

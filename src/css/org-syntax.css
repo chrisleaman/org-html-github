@@ -147,3 +147,19 @@
   font-weight: bold;
   color: var(--color-prettylights-syntax-meta-diff-range);
 }
+
+/*
+ * Line numbers. When a coloured span runs across the end of a line, ox-html
+ * puts the next line's number inside it, where the number would take the
+ * span's colour, weight, slant and background. The baseline styling gives
+ * .linenr its own colour, and this rule undoes the rest. The number's
+ * background is the code's own, so that it covers a diff line's background
+ * behind it, and it is an inline block, so that an underline around it does
+ * not reach it.
+ */
+.markdown-body .src .linenr {
+  display: inline-block;
+  font-weight: normal;
+  font-style: normal;
+  background-color: var(--bgColor-muted);
+}

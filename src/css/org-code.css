@@ -8,8 +8,10 @@
  * As GitHub shows its copy button, the toolbar shows only while the pointer
  * is over the block or the button has keyboard focus, so a block at rest
  * looks as it does without JS. A touch screen has no hover, so there the
- * toolbar always shows. The toolbar passes the pointer through to the code
- * under it, except on the button, so that the code can still be selected.
+ * toolbar always shows, and the code starts below it, because a toolbar that
+ * always sat on the first line would hide the end of that line for good. The
+ * toolbar passes the pointer through to the code under it, except on the
+ * button, so that the code can still be selected.
  */
 .markdown-body .code-frame {
   position: relative;
@@ -31,9 +33,14 @@
   opacity: 1;
 }
 
+/* The toolbar's top offset, the button's 28px and the same space again under it. */
 @media (hover: none) {
   .markdown-body .code-toolbar {
     opacity: 1;
+  }
+
+  .markdown-body .code-frame > pre {
+    padding-top: calc(var(--base-size-8) * 2 + 28px);
   }
 }
 
