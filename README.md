@@ -171,8 +171,10 @@ header text shows which column is sorted, and in which direction.
   date order, but dates such as `3/11/2026` do not.
 
 Every table with a header row sorts. A table with no horizontal rule under
-its first row has no header row, so it does not sort. To stop a table that
-has a header row from sorting, mark it `plain`:
+its first row has no header row, so it does not sort. When a table has more
+than one line above its first rule, only the first line sorts, and the lines
+under it stay as they are. To stop a table that has a header row from
+sorting, mark it `plain`:
 
 ```org
 #+ATTR_HTML: :class plain

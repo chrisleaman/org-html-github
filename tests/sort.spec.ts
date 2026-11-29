@@ -25,7 +25,7 @@ function tables(page: Page) {
 }
 
 /** Where each column of the stations table sits. */
-const column = { station: 0, meanRange: 2, lowestTide: 3, records: 4, since: 5, lastVisit: 6 };
+const column = { station: 0, range: 2, lowestTide: 3, records: 4, since: 5, lastVisit: 6 };
 
 test.beforeEach(async ({ openSample }) => {
   await openSample('sort');
@@ -102,8 +102,8 @@ test('each row group sorts on its own and keeps its rows', async ({ page }) => {
   const { stations } = tables(page);
   const before = await columnByGroup(stations, column.station)();
 
-  await stations.locator('th', { hasText: 'Mean range' }).click();
-  await expect.poll(columnByGroup(stations, column.meanRange)).toEqual([
+  await stations.locator('th', { hasText: 'Range (m)' }).click();
+  await expect.poll(columnByGroup(stations, column.range)).toEqual([
     ['2.4', '3.75', '10.1'],
     ['0.85', '1.2', '4.6'],
   ]);
@@ -187,6 +187,43 @@ test('a table marked plain does not sort', async ({ page }) => {
   // that no row moved.
   await page.waitForTimeout(100);
   expect(await columnByGroup(plain, 0)()).toEqual(unsorted);
+});
+
+test('in a table with two header rows, only the first row is focusable, labelled and sorts', async ({ page }) => {
+  const gauges = page.locator('table', { has: page.locator('th', { hasText: 'Gauge' }) });
+  const firstRow = gauges.locator('thead tr:nth-child(1) th');
+  const secondRow = gauges.locator('thead tr:nth-child(2) th');
+  const depth = firstRow.filter({ hasText: 'Depth' });
+  const minutes = secondRow.filter({ hasText: 'min' });
+  const sortedByDepth = [['2.8', '4.5', '12']];
+
+  for (const cell of await firstRow.all()) {
+    await expect(cell).toHaveAttribute('tabindex', '0');
+    await expect(cell).toHaveAttribute('aria-label', /^Click to sort table by /);
+  }
+  for (const cell of await secondRow.all()) {
+    await expect(cell).toHaveAttribute('tabindex', '-1');
+    await expect(cell).not.toHaveAttribute('aria-label');
+  }
+
+  // Tab leaves the table after the first row's last cell.
+  await firstRow.filter({ hasText: 'Interval' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(gauges.locator(':focus')).toHaveCount(0);
+
+  await depth.click();
+  await expect.poll(columnByGroup(gauges, 1)).toEqual(sortedByDepth);
+
+  // A click, Enter or Space on a second-row cell changes nothing.
+  await minutes.click();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  // sortable sorts 1 ms after a click, so wait well past that before checking
+  // that no row moved.
+  await page.waitForTimeout(100);
+  await expect(gauges.locator('th[aria-sort]')).toHaveCount(1);
+  await expect(depth).toHaveAttribute('aria-sort', 'ascending');
+  expect(await columnByGroup(gauges, 1)()).toEqual(sortedByDepth);
 });
 
 test('a table with no header row stays plain', async ({ page }) => {

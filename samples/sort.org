@@ -9,15 +9,27 @@ order, and each group of rows between two horizontal rules sorts on its own.
 
 * Stations
 
-| Station        | Coast | Mean range (m) | Lowest tide (m) | Records | Since      | Last visit             |
-|----------------+-------+----------------+-----------------+---------+------------+------------------------|
-| North Spit     | North |            2.4 |            -0.3 |    1200 | 2019-04-02 | <2026-01-20 Tue>       |
-| Gull Point     | North |           10.1 |             0.2 |       9 | 2025-11-30 | [2026-03-05 Thu]       |
-| Heron Creek    | North |           3.75 |           -0.45 |     100 | 2021-01-15 | <2026-02-11 Wed 09:30> |
-|----------------+-------+----------------+-----------------+---------+------------+------------------------|
-| Saltings Quay  | South |            1.2 |            -0.1 |      45 | 2023-06-09 | <2025-12-08 Mon>       |
-| Mudflat End    | South |           0.85 |            0.05 |    3000 | 2018-09-21 | [2026-03-30 Mon]       |
-| Cormorant Rock | South |            4.6 |            -0.6 |      12 | 2024-02-28 | [2026-01-09 Fri]       |
+| Station        | Coast | Range (m) | Lowest tide (m) | Records | Since      | Last visit             |
+|----------------+-------+-----------+-----------------+---------+------------+------------------------|
+| North Spit     | North |       2.4 |            -0.3 |    1200 | 2019-04-02 | <2026-01-20 Tue>       |
+| Gull Point     | North |      10.1 |             0.2 |       9 | 2025-11-30 | [2026-03-05 Thu]       |
+| Heron Creek    | North |      3.75 |           -0.45 |     100 | 2021-01-15 | <2026-02-11 Wed 09:30> |
+|----------------+-------+-----------+-----------------+---------+------------+------------------------|
+| Saltings Quay  | South |       1.2 |            -0.1 |      45 | 2023-06-09 | <2025-12-08 Mon>       |
+| Mudflat End    | South |      0.85 |            0.05 |    3000 | 2018-09-21 | [2026-03-30 Mon]       |
+| Cormorant Rock | South |       4.6 |            -0.6 |      12 | 2024-02-28 | [2026-01-09 Fri]       |
+
+* A table with two header rows
+
+Only the first header row sorts. A row under it, such as this table's units,
+stays as it is.
+
+| Gauge      | Depth | Interval |
+|            | m     | min      |
+|------------+-------+----------|
+| Pier head  |   4.5 |       10 |
+| Outer buoy |    12 |        6 |
+| Inner dock |   2.8 |       15 |
 
 * A table marked plain
 

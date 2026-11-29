@@ -22,7 +22,7 @@ import { isPlain } from './lib/tables.js';
  * scroll. A held key sorts once.
  */
 function sortOnSpace(event) {
-  if (event.key !== ' ' || event.target.tagName !== 'TH') return;
+  if (event.key !== ' ' || !event.target.matches('th:not(.no-sort)')) return;
   event.preventDefault();
   if (!event.repeat) event.target.click();
 }
@@ -31,6 +31,15 @@ const tables = [...document.querySelectorAll('table')].filter((table) => !isPlai
 for (const table of tables) {
   table.classList.add('sortable', 'asc');
   table.tHead.addEventListener('keydown', sortOnSpace);
+  // Only the first header row sorts, as in a GitHub table, which has one. Org
+  // puts every line above a table's first rule in the <thead>, as <th> cells,
+  // and sortable would sort on any of them. A cell in a later row gets
+  // sortable's no-sort class, which sortable ignores, and a tabindex, which
+  // makes the add-on leave it unlabelled and out of the tab order.
+  for (const cell of table.tHead.querySelectorAll('tr:not(:first-child) > th')) {
+    cell.classList.add('no-sort');
+    cell.tabIndex = -1;
+  }
   // ox-html exports an Org timestamp as a <time datetime="2026-03-11"> in a
   // wrapper <span>. sortable reads a cell's text, where every inactive [...]
   // timestamp sorts before every active <...> one, but it prefers a cell's
