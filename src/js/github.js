@@ -8,3 +8,4 @@ import './checkboxes.js';
 import './code.js';
 import './sort.js';
 import './search.js';
+import './toc.js';

@@ -1,0 +1,235 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Fernhollow Light Railway
+
+The Fernhollow Light Railway is an invented narrow-gauge line, and this
+handbook for its volunteers exists only to fill this sample page. The table
+of contents highlights the section on screen as the page scrolls.
+
+The page holds what makes that hard: headings deeper than the table of
+contents lists, an image that changes the height of the page when it loads, a
+run of very short sections, and short last sections followed by footnotes.
+
+* The line
+
+The railway runs for six kilometres along the floor of the Fern valley, from
+the old mill town at Fernhollow to a halt in the woods at Copse End. Trains
+run at walking pace on the steepest stretch, and no faster than twenty
+kilometres an hour anywhere else on the line.
+
+The track is two feet wide, the gauge of the quarry lines that the railway
+was built to replace. Most of the original stone sleepers were lifted in the
+first winter and now edge the platforms at each station.
+
+** The route
+
+Leaving Fernhollow, the line climbs past the mill pond, crosses the river on
+a low iron bridge and follows the old tow path into the woods. The gradient
+is gentle except for the last kilometre, where the line climbs through a
+cutting to the summit at Copse End.
+
+Passengers on the left of the train see the river for most of the way up.
+On the way down, the best view is from the open carriage at the back.
+
+*** Fernhollow station
+
+Fernhollow is the railway's home, with the booking office, the shop, the
+engine shed and the only water tower on the line. The platform is long enough
+for a train of four carriages, and the run-round loop sits beyond its far
+end.
+
+Every train starts and ends here, so this is where the guard signs the train
+book and checks the tickets of each passenger who boards.
+
+*** Mill Lane halt
+
+Mill Lane is a request stop with a single short platform and a shelter built
+from the timber of the old goods shed. Passengers who want to leave the train
+here tell the guard when they board, and those waiting on the platform raise
+a hand as the train comes into view.
+
+The halt is the nearest stop to the river walk and the picnic field, so it is
+busiest on summer afternoons.
+
+*** Copse End
+
+Copse End is the top of the line. There is a platform, a loop for the engine
+to run round its train, and a hut that sells tea on running days. Trains wait
+here for fifteen minutes before they head back down the valley.
+
+A path from the platform leads to a viewpoint over the whole valley, about
+ten minutes' walk away through the woods.
+
+** Rolling stock
+
+The railway owns two steam locomotives, a small diesel for works trains, and
+seven carriages. All of them are kept in the engine shed at Fernhollow when
+they are not in use.
+
+*** Locomotives
+
+The steam locomotives take turns: one runs the service while the other is in
+the shed for its weekly checks. The diesel hauls the works trains and stands
+in when neither steam engine is fit to run.
+
+**** The saddle tank
+
+The older steam locomotive is a saddle tank, with its water carried in a
+curved tank over the top of the boiler. It is small enough to turn on the
+table at Fernhollow, and strong enough to lift four full carriages up to the
+summit.
+
+***** Boiler inspections
+:PROPERTIES:
+:CUSTOM_ID: boiler-inspections
+:END:
+
+An inspector examines each boiler once a year, cold in winter and in steam in
+spring. A locomotive with an expired boiler ticket stays in the shed until it
+passes a new examination, whatever the timetable says.
+
+The fitters keep a log of every wash-out and repair between inspections, and
+the inspector reads it before the examination starts.
+
+*** Carriages
+
+Four of the carriages are closed, with glass windows and wooden bench seats.
+Two are open at the sides, for fine days. The last carriage has a brake
+compartment at one end, where the guard rides.
+
+Every carriage is swept and its windows cleaned before the first train of the
+day, and the guard checks each door before the train leaves a station.
+
+* Volunteering
+
+The railway runs on volunteers. Nobody is paid, and nobody is asked to do
+more than they want to. New volunteers are welcome at any age over sixteen,
+with or without experience of railways.
+
+** Signing on
+
+Every volunteer signs on in the book in the booking office at the start of a
+shift, and signs off at the end. The book tells the duty manager who is on the
+site if the alarm sounds.
+
+*** Training days
+
+Training days are held on the first Sunday of each month from March to
+October. Each one covers a single role, with an experienced volunteer
+showing the way and the rule book open on the table.
+
+New volunteers spend their first day on the platform, watching how a train is
+made ready, how it is signalled away and how the passengers are looked after
+at each stop. The drawing below shows the signal at the end of the platform.
+
+#+ATTR_HTML: :alt A semaphore signal beside the track at the end of the platform
+[[file:scrollspy-signal.svg]]
+
+*** Rosters
+
+The roster for each month goes up in the booking office a fortnight before
+the month begins. Put your name against the shifts that suit you, and cross
+it out at least a week ahead if you cannot come after all.
+
+The duty manager fills any gaps that are left two days before a running day,
+by asking the volunteers who said they could be called on.
+
+** Roles
+
+Each role below takes one training day.
+
+*** Guard
+
+The guard is in charge of the train.
+
+*** Porter
+
+Porters help passengers with luggage.
+
+*** Booking clerk
+
+The booking clerk sells the tickets.
+
+*** Signal box
+
+The signal box sets the road for each train.
+
+*** Buffet
+
+The buffet makes tea for the crews and passengers.
+
+** Safety
+
+Safety on the railway is everyone's job. Report anything that looks wrong to
+the duty manager straight away, even if it seems small, and stop any work that
+you think is unsafe.
+
+Every volunteer wears a high-visibility vest on the track side of the
+platform edge, and nobody works alone out of sight of the station.
+
+*** Working near the track
+
+Never step onto the track while a train is moving anywhere on the line. Walk
+on the cess, the strip of ground beside the rails, and face the direction
+that trains come from.
+
+When a train approaches, stand clear, raise an arm to the driver, and wait
+until the last carriage has passed before you move again.
+
+*** Weather
+
+Trains do not run in high winds, because trees fall across the line in the
+woods. The duty manager decides on the morning of each running day, and the
+decision is posted on the booking office door.
+
+In hot dry weeks the steam locomotives carry a spark arrester, and a
+volunteer walks the line after the last train to look for smouldering grass.
+
+After heavy rain, a volunteer walks the cutting below Copse End before the
+first train, because loose stones wash down its sides onto the track.
+
+* Visiting
+
+Trains run at weekends from Easter to the end of October, and every day in
+the school summer holidays. The first train leaves Fernhollow at half past
+ten.
+
+** Getting here
+
+Fernhollow station is a short walk from the bus stop in the market square,
+past the mill pond and over the footbridge. There is no car park at the
+station, so drivers leave their cars in the town car park by the river.
+
+Cyclists can bring their bicycles on the train for a small charge, as long
+as there is room in the brake compartment of the last carriage.
+
+** Timetable
+
+Trains leave Fernhollow every hour on the half hour, and Copse End every hour
+on the hour. The round trip takes an hour, with the wait at the top. The last
+train of the day leaves Copse End at five o'clock.
+
+On gala days a second train runs, and the timetable changes to a train every
+half hour from each end. Gala days are marked on the poster at the station.
+
+** Fares
+
+A return ticket covers a day of unlimited travel.[fn:ages]
+
+* Before you go
+
+Check the booking office door for any changes.
+
+** Lost property
+:PROPERTIES:
+:CUSTOM_ID: lost-property
+:END:
+
+Lost property goes to the booking office.[fn:office]
+
+** Contact
+
+Leave a note in the booking office.
+
+[fn:ages] Children under five travel free, and need no ticket.
+
+[fn:office] Items are kept for one month, then given to charity.

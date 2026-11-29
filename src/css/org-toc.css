@@ -16,7 +16,7 @@
  * <nav role="doc-toc"> directly in the content. Org gives each ToC on a page
  * its own id, and a ToC that a #+TOC: keyword makes takes table-of-contents
  * first, so the setup file's ToC can be table-of-contents-1 or later. The
- * scrollspy should find the ToC the same way.
+ * section highlight's script, src/js/toc.js, finds the ToC the same way.
  *
  * On a toc:nil page, a #+TOC: keyword before the first heading makes the
  * page's first ToC, with the same markup directly in the content, so it
@@ -92,6 +92,35 @@
     .markdown-body > nav[role="doc-toc"]:first-of-type a:hover {
       text-decoration: none;
       background-color: var(--bgColor-neutral-muted);
+    }
+
+    /*
+     * The section highlight (decision 8). src/js/toc.js marks the link to the
+     * section on screen with aria-current. That link and its parents' links
+     * are semibold, and the link itself has the hover background and an
+     * accent bar left of it, as GitHub marks the current item of a navigation
+     * list. The bar sits in the 8px left of the link, inside the sidebar's
+     * padding or the list's indent, so the sidebar does not clip it. Without
+     * JS, nothing is marked.
+     */
+    .markdown-body > nav[role="doc-toc"]:first-of-type li:has(a[aria-current]) > a {
+      font-weight: var(--base-text-weight-semibold, 600);
+    }
+
+    .markdown-body > nav[role="doc-toc"]:first-of-type a[aria-current] {
+      position: relative;
+      background-color: var(--bgColor-neutral-muted);
+    }
+
+    .markdown-body > nav[role="doc-toc"]:first-of-type a[aria-current]::before {
+      position: absolute;
+      top: calc(50% - 12px);
+      left: -8px;
+      width: 4px;
+      height: 24px;
+      content: "";
+      background-color: var(--borderColor-accent-emphasis);
+      border-radius: 6px;
     }
   }
 }

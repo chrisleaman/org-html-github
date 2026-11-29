@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240">
+  <title>A semaphore signal beside a narrow-gauge track</title>
+  <path d="M0 210 H720" fill="none" stroke="#6e7781" stroke-width="4"/>
+  <path d="M0 222 H720" fill="none" stroke="#6e7781" stroke-width="4"/>
+  <path d="M40 216 H680" fill="none" stroke="#8c959f" stroke-width="10" stroke-dasharray="6 26"/>
+  <path d="M520 200 V40" fill="none" stroke="#57606a" stroke-width="8"/>
+  <path d="M524 56 L620 36 V60 L524 72 Z" fill="#cf222e"/>
+  <circle cx="510" cy="64" r="8" fill="#1f883d"/>
+</svg>
