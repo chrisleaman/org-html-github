@@ -25,6 +25,34 @@
 ;; (decision 7).  Users set the same thing in their own Emacs config.
 (setq org-html-htmlize-output-type 'css)
 
+;; A sample page can set an export variable with #+BIND.
+;; samples/code-inline.org sets org-html-htmlize-output-type back to
+;; inline-css, to export as an Emacs without the setting does.
+;; github.setup never uses #+BIND (decision 2).
+(setq org-export-allow-bind-keywords t)
+
+;; In batch mode Emacs has no colour display, so its faces have no
+;; colours, and htmlize would write inline styles with no colour in them.
+;; Give the faces that code uses the colours that Emacs's own default
+;; faces have on a light background, as the faces of a user's Emacs
+;; would.  Only inline-css exports use them: with the css output type,
+;; htmlize writes class names alone.
+(dolist (face '((font-lock-comment-face . "#b22222")
+                (font-lock-string-face . "#8b2252")
+                (font-lock-keyword-face . "#a020f0")
+                (font-lock-builtin-face . "#483d8b")
+                (font-lock-function-name-face . "#0000ff")
+                (font-lock-variable-name-face . "#a0522d")
+                (font-lock-type-face . "#228b22")
+                (font-lock-constant-face . "#008b8b")))
+  (set-face-foreground (car face) (cdr face)))
+
+;; diff-mode refines each hunk by running the diff program, and the
+;; BusyBox diff in the image cannot write the output that it reads, so a
+;; diff block would stop the export.  Refining only adds word-level
+;; spans inside the added and removed lines.
+(setq diff-refine nil)
+
 ;; Keep each export the same from run to run and machine to machine, so
 ;; that the screenshot baselines hold.  The footer would otherwise show
 ;; the export time and the name of whoever ran the export.
