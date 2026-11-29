@@ -5,7 +5,7 @@
 #+DATE: 2026-03-14
 #+HTML_LINK_UP: readme.html
 #+HTML_LINK_HOME: readme.html
-#+OPTIONS: creator:t
+#+OPTIONS: creator:t html-preamble:"<p>Draft notes for the survey crew</p>"
 
 This sample page holds everything that ox-html exports beyond plain
 markdown, so that the theme's baseline styling has one place to show. The

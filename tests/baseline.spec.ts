@@ -242,14 +242,19 @@ test.describe('footnotes', () => {
   });
 });
 
-test.describe('the footer and the up and home links', () => {
-  // Both sit outside #content, where the upstream variables do not reach, so
+test.describe('the preamble, the footer and the up and home links', () => {
+  // They sit outside #content, where the upstream variables do not reach, so
   // they take no colour of their own. They follow the light or dark setting
-  // through the browser's own text colour, faded.
+  // through the browser's own text colour, and the footer and the links fade it.
 
-  test('the footer is small and quiet, in the content\'s font', async ({ page }) => {
+  for (const selector of ['#preamble', '#postamble', '#org-div-home-and-up']) {
+    test(`${selector} is in the content's font`, async ({ page }) => {
+      expect(await css(page.locator(selector), 'font-family')).toBe(await css(page.locator('#content'), 'font-family'));
+    });
+  }
+
+  test('the footer is small and quiet', async ({ page }) => {
     const footer = page.locator('#postamble');
-    expect(await css(footer, 'font-family')).toBe(await css(page.locator('#content'), 'font-family'));
     expect(await css(footer, 'font-size')).toBe('12px');
     expect(Number(await css(footer, 'opacity'))).toBeLessThan(1);
     expect(await css(footer.locator('p').first(), 'margin-top')).toBe('0px');
@@ -266,17 +271,17 @@ test.describe('the footer and the up and home links', () => {
   });
 
   for (const width of [1280, 390]) {
-    test(`at ${width}px the up and home links sit at the right edge of the content column`, async ({ page }) => {
+    test(`at ${width}px the preamble and the up and home links sit in the content column, the links at its right edge`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const column = (selector: string) => page.locator(selector).evaluate((element) => {
         const { left, width: boxWidth } = element.getBoundingClientRect();
         const style = getComputedStyle(element);
         return { left, width: boxWidth, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight };
       });
+      expect(await column('#preamble')).toEqual(await column('#content'));
       expect(await column('#org-div-home-and-up')).toEqual(await column('#content'));
       const links = page.locator('#org-div-home-and-up');
       expect(await css(links, 'text-align')).toBe('right');
-      expect(await css(links, 'font-family')).toBe(await css(page.locator('#content'), 'font-family'));
       expect(await css(links, 'font-size')).toBe('12px');
     });
   }
