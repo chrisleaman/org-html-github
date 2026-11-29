@@ -224,16 +224,25 @@ test('a run of very short sections, several on screen at once, each takes the hi
   expect(await highlightsWhileScrolling(page, from, to)).toEqual(['Roles', ...short, 'Safety']);
 });
 
-test('a section that moves when an image above it loads changes the highlight, with no scroll', async ({ page }) => {
-  // Hold the image back until the test lets it load.
+/**
+ * Opens samples/scrollspy.org with its image held back, so the page has not
+ * loaded yet, and returns the function that lets the image load. The
+ * deferred theme script has run by DOMContentLoaded.
+ */
+async function openScrollspyWithImageHeld(page: Page) {
   let letImageLoad!: () => void;
   const imageMayLoad = new Promise<void>((resolve) => (letImageLoad = resolve));
   await page.route(`${sampleOrigin}scrollspy-signal.svg`, async (route) => {
     await imageMayLoad;
     await route.fulfill({ path: fileURLToPath(new URL('../samples/scrollspy-signal.svg', import.meta.url)) });
   });
-  // The deferred theme script has run by DOMContentLoaded, while the image still loads.
   await page.goto(`${sampleOrigin}scrollspy.html`, { waitUntil: 'domcontentloaded' });
+  expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+  return letImageLoad;
+}
+
+test('a section that moves when an image above it loads changes the highlight, with no scroll', async ({ page }) => {
+  const letImageLoad = await openScrollspyWithImageHeld(page);
   const image = page.locator('img[src="scrollspy-signal.svg"]');
   const imageHeight = () => image.evaluate((img) => img.getBoundingClientRect().height);
   expect(await imageHeight()).toBe(0);
@@ -311,6 +320,89 @@ test('a clicked link to a section that cannot reach the top keeps the highlight 
   expect(await highlighted(page)).toBe('Rosters');
 });
 
+test('a link clicked before the page has loaded lets go of the highlight when its scroll ends', async ({ page }) => {
+  const letImageLoad = await openScrollspyWithImageHeld(page);
+  // A click from script, so that no pointer event lets go of the highlight first.
+  await page.evaluate(
+    (sidebar) =>
+      new Promise<void>((resolve) => {
+        addEventListener('scrollend', () => resolve(), { once: true });
+        [...document.querySelectorAll<HTMLElement>(`${sidebar} a`)].find((a) => a.textContent === 'Carriages')!.click();
+      }),
+    sidebar,
+  );
+  expect(await highlighted(page)).toBe('Carriages');
+
+  // A scroll with no wheel, key or pointer, as when the reader drags the scrollbar.
+  await scrollHeadingTo(page, 'Mill Lane halt');
+  expect(await highlighted(page)).toBe('Mill Lane halt');
+  letImageLoad();
+});
+
+test('Back and Forward to a #hash highlight its section', async ({ page, openSample }) => {
+  await openSample('scrollspy');
+  const toc = page.locator(sidebar);
+  const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  const rostersOffset = async () => Math.abs(await headingTop(page, 'Rosters'));
+  await toc.getByRole('link', { name: 'Lost property' }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(max);
+  await toc.getByRole('link', { name: 'Rosters' }).click();
+  await expect.poll(rostersOffset).toBeLessThan(1);
+  await settle(page);
+  expect(await highlighted(page)).toBe('Rosters');
+
+  // Back puts the page at its bottom again, where the footnotes alone would leave no link highlighted.
+  await page.goBack();
+  await expect(page).toHaveURL(/#lost-property$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(max);
+  await settle(page);
+  expect(await highlighted(page)).toBe('Lost property');
+
+  await page.goForward();
+  await expect(page).toHaveURL(/#org[0-9a-f]+$/);
+  await expect.poll(rostersOffset).toBeLessThan(1);
+  await settle(page);
+  expect(await highlighted(page)).toBe('Rosters');
+
+  // A scroll with no wheel, key or pointer moves the highlight again once
+  // the scroll to the link has ended. That end can come a frame or two
+  // later, so the scroll is tried again until it does.
+  await expect.poll(async () => {
+    await scrollHeadingTo(page, 'Carriages');
+    return highlighted(page);
+  }).toBe('Carriages');
+});
+
+test('a page reloaded at a #hash highlights the section at the scroll position the browser puts back', async ({ page }) => {
+  await page.goto(`${sampleOrigin}scrollspy.html#lost-property`);
+  await settle(page);
+  expect(await highlighted(page)).toBe('Lost property');
+  // Chrome's own scroll to the #hash ends a moment after the page loads,
+  // and the highlight holds until it does, so the scroll is tried again
+  // until the highlight follows it.
+  await expect.poll(async () => {
+    await scrollHeadingTo(page, 'Rosters');
+    return highlighted(page);
+  }).toBe('Rosters');
+
+  await page.reload();
+  await expect.poll(async () => Math.abs(await headingTop(page, 'Rosters'))).toBeLessThan(1);
+  await settle(page);
+  expect(await highlighted(page)).toBe('Rosters');
+});
+
+test('a click on a #link inside inline SVG raises no error', async ({ page, openSample }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openSample('scrollspy');
+  await page.locator('#content').evaluate((content) => {
+    content.insertAdjacentHTML('beforeend', '<svg width="200" height="20"><a href="#lost-property"><text x="0" y="15">Lost property</text></a></svg>');
+    content.querySelector('svg a text')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await settle(page);
+  expect(errors).toEqual([]);
+});
+
 const hashes = [
   // The page opens at its bottom, where the footnotes alone would leave no link highlighted.
   { hash: 'lost-property', item: 'Lost property' },
@@ -355,6 +447,22 @@ test('the sidebar scrolls itself to keep the highlighted link in view, and never
   await settle(page);
   expect(await highlighted(page)).toBe('Leaving your plot');
   await expect(nav.getByRole('link', { name: 'Leaving your plot', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('a window widened past 1012px shows the highlighted link in the new sidebar', async ({ page, openSample }) => {
+  // At 900px the ToC is inline, so the highlighted last link scrolls nothing into view.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await openSample('toc');
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await settle(page);
+  expect(await highlighted(page)).toBe('Leaving your plot');
+
+  // The same link stays highlighted, and the sidebar scrolls to show it.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await settle(page);
+  await expect(page.locator(sidebar)).toHaveCSS('position', 'sticky');
+  expect(await highlighted(page)).toBe('Leaving your plot');
+  await expect(page.locator(sidebar).getByRole('link', { name: 'Leaving your plot', exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test('the sidebar stays where the reader scrolled it while the highlight stays on one link', async ({ page, openSample }) => {
