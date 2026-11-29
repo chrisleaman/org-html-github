@@ -18,10 +18,14 @@
  * first, so the setup file's ToC can be table-of-contents-1 or later. The
  * scrollspy should find the ToC the same way.
  *
- * A page without that ToC (toc:nil) keeps the single centred column of
- * org-page.css, and every other ToC that a #+TOC: keyword makes stays a
- * plain list in the text. A browser without :has() cannot move the column,
- * so it keeps the inline ToC. The layout needs no JS.
+ * On a toc:nil page, a #+TOC: keyword before the first heading makes the
+ * page's first ToC, with the same markup directly in the content, so it
+ * becomes the sidebar. CSS cannot tell the two apart, and a hand-placed ToC
+ * on a toc:nil page suits the sidebar. A ToC that a keyword makes inside a
+ * section, or after the setup file's ToC, stays a plain list in the text. A
+ * page with no ToC before its first heading keeps the single centred column
+ * of org-page.css. A browser without :has() cannot move the column, so it
+ * keeps the inline ToC. The layout needs no JS.
  */
 @media screen and (min-width: 1012px) {
   @supports selector(:has(*)) {

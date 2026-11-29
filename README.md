@@ -85,13 +85,18 @@ down to level 3, because the setup file sets `toc:3`.
 - **Inline.** On a narrower screen, and in print, the table of contents sits
   open between the title and the text, where Org puts it.
 
-The layout is CSS only, so the links work without JS. Only the table of
-contents that the setup file turns on becomes the sidebar. One that a `#+TOC:`
-keyword places in the text stays there as a list.
+The layout is CSS only, so the links work without JS.
+
+The sidebar takes the page's first table of contents, which is the one that
+the setup file turns on. On a page with `toc:nil`, a `#+TOC:` keyword before
+the first heading makes the first table of contents, so that one becomes the
+sidebar. Every other table of contents that a `#+TOC:` keyword makes, such as
+one inside a section, stays in the text as a list.
 
 To list all six heading levels, or to have no table of contents, set `toc` in
 the file's own `#+OPTIONS` line, after its `#+SETUPFILE` line. A page with
-`toc:nil` keeps one centred column at every width.
+`toc:nil` and no `#+TOC:` keyword before its first heading keeps one centred
+column at every width.
 
 ```org
 #+OPTIONS: toc:6
