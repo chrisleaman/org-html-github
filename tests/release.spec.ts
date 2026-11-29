@@ -341,6 +341,21 @@ test.describe('the next version', () => {
     expect(repo.output('last')).toBe('v1.1.0\n');
     expect(repo.output('next')).toBe('v1.1.1\n');
   });
+
+  test('last <rev> finds the last release before another commit, such as the remote\'s main, whatever is checked out', () => {
+    const repo = scratch();
+    const first = repo.commitAndPush('feat: add the sidebar');
+    repo.releaseBesideMain('v1.0.0');
+    repo.commitAndPush('feat: add the filters');
+    repo.releaseBesideMain('v1.1.0');
+    // A rerun of the run for the first release checks out its commit.
+    repo.git('switch', '--quiet', '--detach', first);
+    expect(repo.output('last')).toBe('v1.0.0\n');
+    expect(repo.output('last', 'origin/main')).toBe('v1.1.0\n');
+    const missing = repo.run('last', 'no-such-branch');
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).toContain('no-such-branch is not a commit');
+  });
 });
 
 test.describe('the plan', () => {

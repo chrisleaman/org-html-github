@@ -2,7 +2,7 @@
 # The release job's git logic (decision 11 and Routine choices, Q12), run by
 # .github/workflows/release.yml and tested by tests/release.spec.ts.
 #
-#   scripts/release.sh last                   the last release's tag
+#   scripts/release.sh last [rev]             the last release's tag before rev, HEAD by default
 #   scripts/release.sh next                   the next release's tag, or nothing when no release is due
 #   scripts/release.sh plan [remote] [branch] what the release job does, as lines for $GITHUB_OUTPUT
 #   scripts/release.sh commit <tag>           the release-only commit, with dist/, tagged <tag>
@@ -291,11 +291,15 @@ cd "$(git rev-parse --show-toplevel)"
 subcommand=${1:-}
 if [ $# -gt 0 ]; then shift; fi
 case $subcommand in
-  last) last_release HEAD ;;
+  last)
+    rev=${1:-HEAD}
+    git rev-parse --quiet --verify "$rev^{commit}" >/dev/null || die "$rev is not a commit"
+    last_release "$rev"
+    ;;
   next) next_release ;;
   plan) plan "$@" ;;
   commit) [ $# -eq 1 ] || die 'usage: release.sh commit <tag>'; commit_release "$1" ;;
   push) [ $# -ge 1 ] || die 'usage: release.sh push <tag> [remote]'; push_tag "$@" ;;
   notes) [ $# -eq 1 ] || die 'usage: release.sh notes <tag>'; notes "$1" ;;
-  *) die 'usage: release.sh last | next | plan [remote] [branch] | commit <tag> | push <tag> [remote] | notes <tag>' ;;
+  *) die 'usage: release.sh last [rev] | next | plan [remote] [branch] | commit <tag> | push <tag> [remote] | notes <tag>' ;;
 esac
