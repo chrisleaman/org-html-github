@@ -1,8 +1,10 @@
 // Shared helpers for the scripts that the justfile calls: the repo root, the
-// two pinned Docker images, and running a command.
+// two pinned Docker images, running a command, and the bash that runs the
+// repo's shell scripts.
 
-import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The repo root, with no trailing separator. */
@@ -59,4 +61,21 @@ export function run(command, args, { cwd = root, env, capture = false, quiet = f
 /** Docker's --user flag on Linux and macOS, so files written to the repo stay the caller's. */
 export function hostUser() {
   return process.getuid ? ['--user', `${process.getuid()}:${process.getgid()}`] : [];
+}
+
+/**
+ * The bash that runs the repo's shell scripts, such as scripts/release.sh.
+ * On Linux and macOS it is bash on PATH. On Windows it is the bash that comes
+ * with Git for Windows, found from `git --exec-path`, because `bash` on PATH
+ * there can be WSL's, which runs in another file system with another git.
+ */
+export function bashPath() {
+  if (process.platform !== 'win32') return 'bash';
+  // git --exec-path is <Git for Windows>/<mingw64 or ucrt64>/libexec/git-core.
+  const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim();
+  const gitRoot = path.resolve(execPath, '..', '..', '..');
+  const candidates = [path.join(gitRoot, 'bin', 'bash.exe'), path.join(gitRoot, 'usr', 'bin', 'bash.exe')];
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (!found) throw new Error(`No bash.exe in ${gitRoot}, the Git for Windows that git on PATH belongs to`);
+  return found;
 }

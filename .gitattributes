@@ -3,3 +3,7 @@
 # lines instead of reporting a conflict.
 src/css/github.css merge=union
 src/js/github.js merge=union
+
+# Shell scripts keep LF line endings in every checkout, Windows included,
+# because bash stops at the CR of a CRLF line.
+*.sh text eol=lf
