@@ -563,8 +563,9 @@ another. Work through the whole list in Firefox, then again in Safari.
 
 #### Get the pages
 
-1. Check out `main` and pull. Run `just setup` if a dependency has changed
-   since you last ran it.
+1. Check out `main` and pull. Run `just setup` in a new checkout, and again
+   whenever a dependency has changed since you last ran it. Without it,
+   `just local-pages` stops with `Cannot find package 'esbuild'`.
 2. Run `just local-pages`. It builds the theme from `main`, exports every
    sample page, and copies the pages to `out/local/` with the theme's
    `github.css` and `github.js` beside them. Do not check the pages in
