@@ -11,8 +11,9 @@
 // says it as it changes.
 //
 // The box and the count go in the table's toolbar (src/js/lib/tables.js). The
-// box is named for the table's caption, when it has one, so that two search
-// boxes on a page have different names.
+// box's name starts with the words that it shows, "Search rows", and adds the
+// table's caption, when it has one, so that two search boxes on a page have
+// different names.
 
 import { rowCount, setRowFilter } from './lib/rows.js';
 import { isFilterable, toolbar } from './lib/tables.js';
@@ -30,7 +31,7 @@ function addSearch(table) {
   box.autocomplete = 'off';
   box.spellcheck = false;
   const caption = table.caption?.textContent.replace(/\s+/g, ' ').trim();
-  box.setAttribute('aria-label', caption ? `Search ${caption}` : 'Search table');
+  box.setAttribute('aria-label', caption ? `${box.placeholder} of ${caption}` : box.placeholder);
 
   const count = document.createElement('span');
   count.className = 'table-count';

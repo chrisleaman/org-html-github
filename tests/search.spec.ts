@@ -74,11 +74,12 @@ test('a short table marked filterable gets a search box, and a long table marked
   await expect(page.getByRole('searchbox')).toHaveCount(2);
 });
 
-test('the search box is labelled, by the table\'s caption when it has one', async ({ page }) => {
+test('the search box\'s name starts with the words it shows, and adds the table\'s caption', async ({ page }) => {
   const { birds, hides } = tables(page);
-  await expect(searchBox(birds)).toHaveAccessibleName('Search table');
-  await expect(searchBox(hides)).toHaveAccessibleName('Search Table 1: Bird hides along the marsh.');
   await expect(searchBox(birds)).toHaveAttribute('placeholder', 'Search rows');
+  await expect(searchBox(birds)).toHaveAccessibleName('Search rows');
+  await expect(searchBox(hides)).toHaveAttribute('placeholder', 'Search rows');
+  await expect(searchBox(hides)).toHaveAccessibleName('Search rows of Table 1: Bird hides along the marsh.');
 });
 
 test('the count says how many rows show, and a screen reader hears it change', async ({ page }) => {
