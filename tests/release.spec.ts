@@ -8,7 +8,7 @@
 
 import { expect, test } from '@playwright/test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -534,26 +534,48 @@ test.describe('the release notes', () => {
     ].join('\n'));
   });
 
-  test('put each word with an @ in a code span, so that no subject mentions anyone, and keep issue links', () => {
+  test('put no @ outside a code span, so that no subject mentions anyone, and keep issue links', () => {
     const repo = scratch();
-    repo.commitAndPush(
+    const subjects = [
       'chore(deps-dev): bump @playwright/test from 1.65.0 to 1.65.1',
       'fix: thank @someone and @an-org/a-team for the report (#13)',
       'docs: say `@code` is a decorator, inside a `b @c d` span',
       'fix: write to user@example.invalid',
       'docs: an unclosed ``` run, and an @tail`',
-    );
+      // An @ straight after a backtick that closes a span opened in an
+      // earlier word.
+      'docs: say `npm i -g`@latest works',
+      'fix: `a b`@c',
+      'fix: ``a b``@d',
+      'fix: `x`@y, as asked in (#13), and in #14',
+    ];
+    repo.commitAndPush(...subjects);
     repo.writeDist();
     repo.output('commit', 'v1.0.0');
 
     const lines = repo.output('notes', 'v1.0.0').split('\n');
-    expect(lines).toContainEqual(expect.stringMatching(
-      /^- chore\(deps-dev\): bump `@playwright\/test` from 1\.65\.0 to 1\.65\.1 \([0-9a-f]+\)$/,
-    ));
-    for (const line of lines) {
-      expect(outsideCodeSpans(line), line).not.toContain('@');
+    const line = (subject: string) => {
+      const hash = repo.git('log', '-1', '--format=%h', '--fixed-strings', `--grep=${subject}`);
+      const found = lines.find((each) => each.endsWith(` (${hash})`));
+      expect(found, subject).toBeDefined();
+      return found!.slice(0, -` (${hash})`.length);
+    };
+    // A subject with an @ and no backtick: each word with an @ in a span.
+    expect(line(subjects[0])).toBe('- chore(deps-dev): bump `@playwright/test` from 1.65.0 to 1.65.1');
+    expect(line(subjects[1])).toBe('- fix: thank `@someone` and `@an-org/a-team` for the report (#13)');
+    // A subject with an @ and a backtick: the whole subject in a span whose
+    // fence is longer than any run of backticks in it, around its issue numbers.
+    expect(line(subjects[5])).toBe('- `` docs: say `npm i -g`@latest works ``');
+    expect(line(subjects[6])).toBe('- `` fix: `a b`@c ``');
+    expect(line(subjects[7])).toBe('- ``` fix: ``a b``@d ```');
+    expect(line(subjects[8])).toBe('- `` fix: `x`@y, as asked in `` (#13)`` , and in `` #14');
+
+    for (const each of lines) {
+      expect(outsideCodeSpans(each), each).not.toContain('@');
     }
-    expect(lines.some((line) => outsideCodeSpans(line).includes('(#13)'))).toBe(true);
+    expect(outsideCodeSpans(line(subjects[1]))).toContain('(#13)');
+    expect(outsideCodeSpans(line(subjects[8]))).toContain('(#13)');
+    expect(outsideCodeSpans(line(subjects[8]))).toContain('#14');
   });
 
   test('the code-span reader that the test above uses sees a mention outside a span', () => {
@@ -581,6 +603,15 @@ test.describe('the release notes', () => {
       '',
     ].join('\n'));
   });
+});
+
+test('every step of the release workflow runs in bash with pipefail, so that a failure before a pipe fails the step', () => {
+  // GitHub runs shell: bash as bash -eo pipefail, but a step with no shell as bash -e alone.
+  const workflow = readFileSync(path.join(root, '.github', 'workflows', 'release.yml'), 'utf8').replaceAll('\r\n', '\n');
+  expect(workflow).toMatch(/^defaults:\n {2}run:\n {4}shell: bash\n/m);
+  // No job or step sets a shell of its own.
+  const shells = [...workflow.matchAll(/^\s*shell:\s*(.*)$/gm)].map((match) => match[1].trim());
+  expect(shells).toEqual(['bash']);
 });
 
 test('this checkout tracks no file under dist/, because only release commits hold it', () => {

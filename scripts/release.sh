@@ -198,35 +198,64 @@ push_tag() {
   [ "$remote_tag" = "$local_tag" ] || die "the remote has $tag at ${remote_tag:-nothing}, not at $local_tag"
 }
 
-# Copies Markdown lines from stdin with each word that holds an @ in a code
-# span, so that GitHub links no @-mention in the release notes and notifies
-# no one. The fence is one backtick longer than the longest run of backticks
-# on the line, so it pairs only with itself, whatever code spans the line
-# has, open or not. A word that starts or ends with a backtick gets a space
-# inside the fence, which CommonMark drops.
+# Copies the notes from stdin with every @ of each "- <subject> (<hash>)"
+# line inside a code span, so that GitHub links no @-mention in the release
+# and notifies no one:
+#
+# - A subject with an @ and no backtick gets each word that holds an @ in a
+#   span of one backtick. The line has no other backtick to pair with.
+# - A subject with an @ and a backtick goes into spans whole, because a span
+#   that the subject opens in one word could close inside another and leave
+#   an @ outside. The fence is one backtick longer than the longest run in
+#   the subject, so it pairs only with itself, and a space inside each end,
+#   which CommonMark drops, lets the subject start or end with a backtick.
+#   Issue numbers such as #13 or (#13) stay outside, so that they still link.
 quote_mentions() {
+  # Each match() sets the globals RSTART and RLENGTH, which the next call,
+  # in a function too, overwrites, so each position is saved at once.
   # shellcheck disable=SC2016 # $0 and the backticks are awk's, not the shell's.
-  awk '{
-    longest = 0
-    rest = $0
-    while (match(rest, /`+/)) {
-      if (RLENGTH > longest) longest = RLENGTH
-      rest = substr(rest, RSTART + RLENGTH)
+  awk '
+    # Puts the text in a padded span, with the spaces at its ends outside.
+    function span(text, fence,   lead, trail) {
+      match(text, /^ */); lead = substr(text, 1, RLENGTH); text = substr(text, RLENGTH + 1)
+      match(text, / *$/); trail = substr(text, RSTART); text = substr(text, 1, RSTART - 1)
+      return text == "" ? lead trail : lead fence " " text " " fence trail
     }
-    fence = "`"
-    for (i = 0; i < longest; i++) fence = fence "`"
-    n = split($0, words, "[ ]")
-    line = ""
-    for (i = 1; i <= n; i++) {
-      word = words[i]
-      if (index(word, "@") > 0) {
-        pad = (word ~ /^`/ || word ~ /`$/) ? " " : ""
-        word = fence pad word pad fence
+    function quote(subject,   longest, rest, fence, out, n, words, i, start, length_) {
+      if (index(subject, "@") == 0) return subject
+      if (index(subject, "`") == 0) {
+        n = split(subject, words, "[ ]")
+        for (i = 1; i <= n; i++) {
+          if (index(words[i], "@") > 0) words[i] = "`" words[i] "`"
+          out = (i == 1) ? words[i] : out " " words[i]
+        }
+        return out
       }
-      line = (i == 1) ? word : line " " word
+      longest = 0
+      rest = subject
+      while (match(rest, /`+/)) {
+        if (RLENGTH > longest) longest = RLENGTH
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+      fence = "`"
+      for (i = 0; i < longest; i++) fence = fence "`"
+      out = ""
+      rest = subject
+      while (match(rest, /\(#[0-9]+\)|#[0-9]+/)) {
+        start = RSTART
+        length_ = RLENGTH
+        out = out span(substr(rest, 1, start - 1), fence) substr(rest, start, length_)
+        rest = substr(rest, start + length_)
+      }
+      return out span(rest, fence)
     }
-    print line
-  }'
+    /^- / && match($0, / \([0-9a-f]+\)$/) {
+      hash = substr($0, RSTART)
+      print "- " quote(substr($0, 3, RSTART - 3)) hash
+      next
+    }
+    { print }
+  '
 }
 
 # Prints the release notes of <tag>: each commit since the release before
