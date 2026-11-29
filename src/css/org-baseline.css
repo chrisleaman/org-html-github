@@ -1,0 +1,197 @@
+/*
+ * Baseline styling: what ox-html exports that markdown never does, made to
+ * look at home beside the upstream CSS. Every colour is an upstream CSS
+ * variable, so the page follows the reader's light or dark setting, and the
+ * baseline sample page shows each one, so that a renamed variable changes its
+ * screenshots. TODO keywords, priorities, tags and timestamps are left to the
+ * labels extra.
+ */
+
+/* The title is the page's first heading, as on GitHub, so nothing sits above it. */
+.markdown-body .title {
+  margin-top: 0;
+}
+
+/* A subtitle sits under the title, and the title's rule moves under the subtitle. */
+.markdown-body .title:has(+ .subtitle) {
+  padding-bottom: 0;
+  margin-bottom: var(--base-size-4);
+  border-bottom: 0;
+}
+
+.markdown-body .subtitle {
+  padding-bottom: .3em;
+  margin-bottom: var(--base-size-16);
+  font-size: 1.25em;
+  color: var(--fgColor-muted);
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+/* Captions: muted and smaller than the text, with the number in the text colour. */
+.markdown-body figcaption,
+.markdown-body caption,
+.markdown-body .org-src-name {
+  font-size: .875em;
+  color: var(--fgColor-muted);
+}
+
+.markdown-body .figure-number,
+.markdown-body .table-number,
+.markdown-body .listing-number {
+  font-weight: var(--base-text-weight-semibold, 600);
+  color: var(--fgColor-default);
+}
+
+.markdown-body caption {
+  padding-bottom: var(--base-size-8);
+  text-align: start;
+}
+
+.markdown-body .org-src-name {
+  display: block;
+  margin-bottom: var(--base-size-8);
+}
+
+/* A figure lines up with the text, as an image does in a README. */
+.markdown-body figure {
+  margin: 0 0 var(--base-size-16);
+}
+
+.markdown-body figcaption {
+  margin-top: var(--base-size-8);
+}
+
+/*
+ * Table cells align as the Org table says, header cells too, as GitHub aligns
+ * a markdown column. A center block uses the same class as a centred cell.
+ */
+.markdown-body .org-left {
+  text-align: left;
+}
+
+.markdown-body .org-right {
+  text-align: right;
+}
+
+.markdown-body .org-center {
+  text-align: center;
+}
+
+.markdown-body .underline {
+  text-decoration: underline;
+}
+
+/* A verse is set in from the text. ox-html keeps its lines and indents. */
+.markdown-body .verse {
+  padding-left: 1em;
+  font-style: italic;
+}
+
+/* Line numbers in source and example blocks: muted, and left out of a copied selection. */
+.markdown-body .linenr {
+  color: var(--fgColor-muted);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Footnotes: under a rule, small and muted, as GitHub shows them. */
+.markdown-body #footnotes {
+  padding-top: var(--base-size-16);
+  margin-top: var(--base-size-24);
+  font-size: 12px;
+  color: var(--fgColor-muted);
+  border-top: 1px solid var(--borderColor-default);
+}
+
+/* GitHub keeps its footnotes heading for screen readers only, and so does the theme. */
+.markdown-body h2.footnotes {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Each footnote's paragraphs stack beside its number. */
+.markdown-body .footdef {
+  display: flex;
+  gap: var(--base-size-8);
+  align-items: baseline;
+}
+
+.markdown-body .footdef + .footdef {
+  margin-top: var(--base-size-4);
+}
+
+.markdown-body .footdef > sup {
+  top: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.markdown-body .footdef > .footpara {
+  flex: 1;
+  min-width: 0;
+}
+
+.markdown-body p.footpara {
+  margin-bottom: var(--base-size-8);
+}
+
+.markdown-body p.footpara:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .footref::before {
+  content: "[";
+}
+
+.markdown-body .footref::after {
+  content: "]";
+}
+
+/*
+ * The footer and the up and home links sit outside #content, where the
+ * upstream variables do not reach, so they take no colour of their own.
+ * They keep the browser's text colour, which follows the reader's light or
+ * dark setting, and fade it to stay quiet. The font is the upstream
+ * --fontStack-sansSerif, written out because the variable does not reach
+ * here either. A test checks that it still matches the content's font.
+ *
+ * org-page.css puts them in the content column with :where() rules, which
+ * weigh nothing, so the id selectors here win whatever the import order.
+ */
+#preamble,
+#postamble,
+#org-div-home-and-up {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  line-height: 1.5;
+}
+
+#postamble,
+#org-div-home-and-up {
+  font-size: 12px;
+  opacity: .7;
+}
+
+#postamble a,
+#org-div-home-and-up a {
+  color: inherit;
+}
+
+#postamble {
+  padding-bottom: 24px;
+}
+
+#postamble p {
+  margin: 0;
+}
+
+#org-div-home-and-up {
+  padding-top: 16px;
+  text-align: right;
+}

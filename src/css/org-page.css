@@ -3,8 +3,8 @@
  *
  * github.setup puts the markdown-body class on Org's <div id="content">, and
  * the column follows the upstream wrapper: up to 980px wide, centred, with
- * 45px padding, and 15px below 768px. Org's preamble and footer sit outside
- * #content, so they get the same column.
+ * 45px padding, and 15px below 768px. Org's up and home links, preamble and
+ * footer sit outside #content, so they get the same column.
  */
 /* Outside .markdown-body, the browser's own colours follow the reader's setting too. */
 :root {
@@ -16,7 +16,7 @@ body {
 }
 
 .markdown-body,
-:where(#preamble, #postamble) {
+:where(#org-div-home-and-up, #preamble, #postamble) {
   box-sizing: border-box;
   min-width: 200px;
   max-width: 980px;
@@ -24,7 +24,7 @@ body {
   padding: 45px;
 }
 
-:where(#preamble, #postamble) {
+:where(#org-div-home-and-up, #preamble, #postamble) {
   padding-block: 0;
 }
 
@@ -40,7 +40,7 @@ body {
 
 @media (max-width: 767px) {
   .markdown-body,
-  :where(#preamble, #postamble) {
+  :where(#org-div-home-and-up, #preamble, #postamble) {
     padding-inline: 15px;
   }
 

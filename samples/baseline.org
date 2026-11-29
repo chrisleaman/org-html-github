@@ -1,0 +1,81 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Breakwater survey
+#+SUBTITLE: Field notes from an invented harbour
+#+AUTHOR: The survey crew
+#+DATE: 2026-03-14
+#+HTML_LINK_UP: readme.html
+#+HTML_LINK_HOME: readme.html
+#+OPTIONS: creator:t
+
+This sample page holds everything that ox-html exports beyond plain
+markdown, so that the theme's baseline styling has one place to show. The
+harbour, the crew and every reading are invented.
+
+Text can be _underlined_. A footnote reference sits at the end of this
+sentence,[fn:datum] and a second one points at a longer note.[fn:method]
+
+* Figures
+
+#+CAPTION: The breakwater in cross-section at low water.
+#+ATTR_HTML: :alt A trapezoid of rock rising out of a line of water
+[[file:baseline-breakwater.svg]]
+
+A small image can sit in a line of text: [[file:baseline-marker.svg]] marks a
+survey point on the drawings.
+
+* Tables
+
+#+CAPTION: Readings at the four survey points.
+| Point | Depth (m) | Bed     | Checked |
+|-------+-----------+---------+---------|
+| <l>   | <r>       | <l>     | <c>     |
+| A     |       2.4 | Sand    | yes     |
+| B     |      11.0 | Shingle | no      |
+| C     |      -0.6 | Rock    | yes     |
+| D     |       5.3 | Mud     | yes     |
+
+* Listings
+
+#+CAPTION: The survey point file, one point per line.
+#+begin_src text -n
+A  2.4  sand
+B  11.0 shingle
+C  -0.6 rock
+D  5.3  mud
+#+end_src
+
+An example block holds text as it was typed:
+
+#+begin_example
+Tide at the gauge:  1.2 m above chart datum
+Wind:               light, from the south-west
+#+end_example
+
+* Blocks
+
+#+begin_quote
+Measure twice, and write the reading down before you move the boat.
+#+end_quote
+
+#+begin_verse
+The tide goes out across the sand
+  and leaves the stones to dry;
+the gulls stand still on the breakwater
+  and watch the boats go by.
+#+end_verse
+
+#+begin_center
+Every survey point is marked with a painted ring.
+#+end_center
+
+* Targets
+
+Depths are measured from <<chart-datum>>chart datum, the lowest level that
+the tide is expected to reach. A link can point back at
+[[chart-datum][that target]].
+
+[fn:datum] Chart datum is invented for this page too.
+
+[fn:method] Each depth is the mean of three soundings.
+
+The soundings were taken within ten minutes of each other.
