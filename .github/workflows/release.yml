@@ -44,11 +44,15 @@ permissions:
 # tag at once. GitHub keeps one waiting run: a newer push to main replaces
 # it, and the newer run releases the replaced run's commits too. A run whose
 # commit is no longer main's head releases nothing (release.sh plan says
-# stale), so a rerun of an older run cannot tag behind a newer release. A run
-# by hand joins the same queue, so it never deploys the demo while a release
-# is being cut.
+# stale), so a rerun of an older run cannot tag behind a newer release.
+#
+# A run by hand on main joins the same queue, so it never deploys the demo
+# while a release is being cut. Like any newer run, it replaces a waiting run,
+# so start it only when no run waits. A run by hand on another branch does
+# nothing, and gets a queue of its own, so that it cannot cancel a waiting run
+# for main.
 concurrency:
-  group: release
+  group: ${{ github.ref == 'refs/heads/main' && 'release' || format('release-elsewhere-{0}', github.run_id) }}
   cancel-in-progress: false
 
 # GitHub runs a step with shell: bash as bash -eo pipefail, so that a command
@@ -235,16 +239,14 @@ jobs:
         run: node scripts/purge.mjs
 
   # Runs after the purge, so that jsDelivr serves the new release at @1, and
-  # scripts/demo.mjs checks that it does before it exports anything. A job
-  # reads only the outputs of the jobs that its needs lists, so needs lists
-  # release, for the tag, as well as purge.
+  # scripts/demo.mjs checks that it does before it exports anything.
   demo:
     needs: [release, purge]
     # !cancelled() lets a run by hand start this job although the jobs that
     # it needs were skipped. On a push, the job runs only after a purge that
     # passed, which runs only after a release.
     if: >-
-      !cancelled() && github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' && !cancelled() &&
       ((github.event_name == 'push' && needs.purge.result == 'success') ||
       github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
@@ -255,7 +257,8 @@ jobs:
       # a re-run of the deploy job alone deploys the one that this job made.
       artifact: github-pages-attempt-${{ github.run_attempt }}
     steps:
-      # Every commit and tag, to find the last release and read its files.
+      # Every commit and tag, and origin/main, to find the last release and
+      # read its files.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -267,34 +270,34 @@ jobs:
         with:
           node-version: 26
 
-      # On a push, the release that the release job cut or finished. In a run
-      # by hand, the last release, the one that @1 serves. The script reads
-      # the sample pages from the tag, not from main.
+      # The newest release on main, the one that @1 serves: on a push, the
+      # release that the release job cut or finished, since runs on main go
+      # one at a time. Taken from origin/main, not from this run's commit, so
+      # that a re-run of an older run deploys the newest release too, not its
+      # own. The script reads the sample pages from the tag, not from main.
       - name: Export the release's sample pages against jsDelivr's @1 files
-        env:
-          EVENT: ${{ github.event_name }}
-          RELEASED: ${{ needs.release.outputs.tag }}
         run: |
-          if [ "$EVENT" = push ]; then
-            tag=$RELEASED
-          else
-            tag=$(bash scripts/release.sh last)
-          fi
+          tag=$(bash scripts/release.sh last origin/main)
           if [ -z "$tag" ]; then
             echo '::error title=Live demo::There is no release to build the demo of'
             exit 1
           fi
           node scripts/demo.mjs --release "$tag"
 
+      # Kept for a week, as dist/ is, so that the deploy job alone can be
+      # re-run for that long.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           name: github-pages-attempt-${{ github.run_attempt }}
           path: out/demo/
+          retention-days: 7
 
   deploy:
     needs: demo
+    # !cancelled() again, because the jobs that the demo job needs were
+    # skipped in a run by hand, and a skipped job skips every job after it.
     if: >-
-      !cancelled() && github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' && !cancelled() &&
       needs.demo.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

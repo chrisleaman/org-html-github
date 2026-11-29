@@ -42,8 +42,14 @@ test.describe('the release workflow', () => {
     expect(release.on.workflow_dispatch ?? null).toBeNull();
   });
 
-  test('runs one run at a time, and never cancels one that runs', () => {
-    expect(release.concurrency).toEqual({ group: 'release', 'cancel-in-progress': false });
+  test('runs one run on main at a time, never cancels one that runs, and keeps a run on another branch out of that queue', () => {
+    // GitHub keeps one waiting run per group, and a newer run cancels it. A
+    // run by hand on another branch does nothing, so it gets a group of its
+    // own, where it can cancel no push's run.
+    expect(release.concurrency).toEqual({
+      group: '${{ github.ref == \'refs/heads/main\' && \'release\' || format(\'release-elsewhere-{0}\', github.run_id) }}',
+      'cancel-in-progress': false,
+    });
   });
 
   test('has each job check the repository and main, because a run by hand can start on any branch', () => {
@@ -80,10 +86,17 @@ test.describe('the release workflow', () => {
     });
   });
 
-  test('deploys the artifact of the demo job\'s own attempt, so that a re-run deploys what it built', () => {
+  test('builds the demo of the newest release on main, also in a re-run of an older run', () => {
+    const scripts = jobs.demo.steps.map((step) => step.run ?? '').join('\n');
+    expect(scripts).toContain('bash scripts/release.sh last origin/main');
+    expect(scripts).toContain('node scripts/demo.mjs --release "$tag"');
+  });
+
+  test('deploys the artifact of the demo job\'s own attempt, so that a re-run deploys what it built, for a week', () => {
     const upload = jobs.demo.steps.find((step) => step.uses?.startsWith('actions/upload-pages-artifact@'));
     const deploy = jobs.deploy.steps.find((step) => step.uses?.startsWith('actions/deploy-pages@'));
     expect(upload?.with?.name).toBe('github-pages-attempt-${{ github.run_attempt }}');
+    expect(upload?.with?.['retention-days']).toBe(7);
     expect(jobs.demo.outputs?.artifact).toBe(upload?.with?.name);
     expect(deploy?.with?.artifact_name).toBe('${{ needs.demo.outputs.artifact }}');
   });

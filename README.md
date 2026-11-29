@@ -682,14 +682,19 @@ sample pages name the setup file by relative path.
 `just demo` builds the demo from the sample pages in your checkout. The
 release workflow builds and deploys it in two jobs, after the purge:
 
-- **demo** runs `node scripts/demo.mjs --release <tag>`, which reads the
-  sample pages from the release's tag, not from your checkout. First it checks
+- **demo** finds the newest release on `main` with
+  `scripts/release.sh last origin/main`. That is the release that the run cut,
+  because runs on `main` go one at a time. A re-run of an older run deploys
+  the newest release too, not its own. Then it runs
+  `node scripts/demo.mjs --release <tag>`, which reads the sample pages from
+  the release's tag, not from your checkout. First it checks
   that jsDelivr serves that tag's `github.setup`, `dist/github.css` and
   `dist/github.js` at `@1`, byte for byte. If jsDelivr still serves the
   release before, the job fails and nothing is deployed. Wait a few minutes,
   then run the workflow by hand, as below.
 - **deploy** deploys `out/demo/` to GitHub Pages. It is the only job that
-  can.
+  can. If it fails alone, re-run the failed jobs within a week, while the
+  demo job's artifact is kept. After that, run the workflow by hand.
 
 To build the demo that the workflow deploys on your machine, run
 `git fetch --tags`, then `node scripts/demo.mjs --release <tag>`.
@@ -697,15 +702,15 @@ To build the demo that the workflow deploys on your machine, run
 To deploy the demo of the last release without a release, run the workflow
 by hand. On GitHub, open **Actions**, then **Release**, and click **Run
 workflow** on `main`. The run skips the build, release and purge jobs, so it
-never tags, releases or purges. It finds the last release with
-`scripts/release.sh last`, and builds and deploys that release's demo. A run
-on any other branch skips every job.
+never tags, releases or purges. Its demo and deploy jobs build and deploy the
+demo of the newest release, as above.
 
-A run by hand joins the same queue as the runs for pushes to `main` (see
-[Releases](#releases)), so it never deploys while a release is cut. Start it
-only when no release run is waiting: if one is, the run by hand takes its
+A run by hand on `main` joins the same queue as the runs for pushes to `main`
+(see [Releases](#releases)), so it never deploys while a release is cut. Start
+it only when no release run is waiting: if one is, the run by hand takes its
 place, and GitHub cancels the waiting run. If that happens, re-run the
-cancelled run.
+cancelled run. A run by hand on any other branch skips every job, and has a
+queue of its own, so it cannot cancel a run for `main`.
 
 GitHub Pages must take the site from GitHub Actions. In the repository's
 **Settings > Pages**, set **Source** to **GitHub Actions**. GitHub then makes
