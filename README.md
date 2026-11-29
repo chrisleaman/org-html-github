@@ -210,7 +210,8 @@ Every table with a header row sorts. A table with no horizontal rule under
 its first row has no header row, so it does not sort. When a table has more
 than one line above its first rule, only the first line sorts, and the lines
 under it stay as they are. To stop a table that has a header row from
-sorting, mark it `plain`:
+sorting, mark it `plain`, which also keeps it without a search box (see
+[Searching tables](#searching-tables)):
 
 ```org
 #+ATTR_HTML: :class plain
@@ -221,7 +222,36 @@ sorting, mark it `plain`:
 
 ### Searching tables
 
-Not built yet: see issue #10.
+A table with more than 10 body rows, the rows under its first horizontal
+rule, gets a search box above it. Type in the box to show only the rows that
+have a cell with what you typed in it. Beside the box, a count such as
+`4 of 11 rows` says how many rows show, and a screen reader says the count
+when it changes.
+
+- **Any case, any part of a cell.** `heron` finds `Grey Heron` and
+  `Heron Creek`, and so does `ERON`. Spaces at either end of the search do
+  not count.
+- **One cell at a time.** A row shows when one of its cells holds the whole
+  search, so `curlew waders` finds no row, even a row with `Curlew` in one
+  cell and `Waders` in the next.
+- **Row groups** whose rows all fail to match hide too, with the heavier rule
+  above them. Clear the box to show every row again.
+- **Sorting** still works while a search is active, and the search stays
+  applied to the sorted rows.
+
+A table with 10 body rows or fewer has no search box. To give a shorter table
+a search box, mark it `filterable`:
+
+```org
+#+ATTR_HTML: :class filterable
+| Hide      | Visits |
+|-----------+--------|
+| East Hide |     12 |
+| Reed Hide |      7 |
+```
+
+To keep a long table without a search box, mark it `plain`, which stops it
+sorting too. A table with no header row never has a search box.
 
 ### Column filters
 
