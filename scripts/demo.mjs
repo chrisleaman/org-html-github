@@ -17,13 +17,15 @@
 // With --release, the sample pages and the setup file come from the tag,
 // through git, not from the checkout. Before it exports them, the script
 // checks that jsDelivr serves the tag's own setup file, CSS and JS at the
-// range that the pages link, so that the demo shows that release. The release
-// workflow runs it with the tag that it has just released, or, in a run by
-// hand, with the last release.
+// range that the pages link, so that the demo shows that release. It checks
+// once a minute for up to ten minutes, because jsDelivr can lag behind a
+// release. The release workflow runs it, through `just demo <tag>`, with the
+// newest release on main.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { exportOrg, root } from './lib/run.mjs';
 import { readThemePrefix, setupFileUrl } from './lib/theme.mjs';
@@ -189,6 +191,27 @@ export async function servedProblems(files, { fetch = globalThis.fetch } = {}) {
   return problems;
 }
 
+/**
+ * Checks that jsDelivr serves each file byte for byte as `contents`, and
+ * while it does not, checks again every `interval` ms, up to `tries` checks
+ * in all: by default, once a minute for ten minutes, because jsDelivr can
+ * serve the release before for some minutes after a purge. Resolves with the
+ * problems of the last check, or an empty list.
+ *
+ * @param {{ path: string, url: string, contents: Buffer }[]} files
+ * @param {{ tries?: number, interval?: number, fetch?: typeof globalThis.fetch,
+ *   sleep?: (ms: number) => Promise<unknown>, log?: (line: string) => void }} [options]
+ * @returns {Promise<string[]>}
+ */
+export async function waitUntilServed(files, { tries = 11, interval = 60_000, fetch, sleep = delay, log = () => {} } = {}) {
+  for (let check = 1; ; check += 1) {
+    const problems = await servedProblems(files, { fetch });
+    if (problems.length === 0 || check >= tries) return problems;
+    log(`jsDelivr does not serve this release yet (check ${check} of ${tries}): ${problems.join('; ')}. Checking again in ${interval / 1000} seconds.`);
+    await sleep(interval);
+  }
+}
+
 /** The setup file and every file in samples/, from this checkout. */
 function checkoutFiles() {
   const samples = new Map(
@@ -226,25 +249,25 @@ function releaseFiles(tag) {
  * Builds the live demo in out/demo/, from this checkout or from release
  * `tag`, and resolves with the sample pages' names.
  *
- * @param {{ tag?: string }} [options]
+ * @param {{ tag?: string, log?: (line: string) => void }} [options]
  * @returns {Promise<string[]>}
  */
-export async function buildDemo({ tag } = {}) {
+export async function buildDemo({ tag, log = () => {} } = {}) {
   const { setup, samples, read } = tag ? releaseFiles(tag) : checkoutFiles();
   const prefix = readThemePrefix(setup);
   const setupUrl = setupFileUrl(setup);
 
   if (tag) {
-    const problems = await servedProblems([
+    const problems = await waitUntilServed([
       { path: 'github.setup', url: setupUrl, contents: read('github.setup') },
       { path: 'dist/github.css', url: `${prefix}github.css`, contents: read('dist/github.css') },
       { path: 'dist/github.js', url: `${prefix}github.js`, contents: read('dist/github.js') },
-    ]);
+    ], { log });
     if (problems.length > 0) {
       throw new Error([
-        `jsDelivr does not serve ${tag} at ${new URL('..', prefix).href} yet:`,
+        `jsDelivr still does not serve ${tag} at ${new URL('..', prefix).href}, after ten minutes:`,
         ...problems,
-        'jsDelivr can serve the release before for some minutes after a release, even after the purge. Wait, then run the release workflow by hand, which deploys the demo of the last release.',
+        'The README\'s Live demo section says what to do: re-run the release run\'s purge job, which builds and deploys the demo again after it.',
       ].join('\n'));
     }
   }
@@ -289,7 +312,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       throw new Error('Usage: node scripts/demo.mjs [--release <tag>]');
     }
     const tag = args[1];
-    const names = await buildDemo({ tag });
+    const names = await buildDemo({ tag, log: console.log });
     console.log(`Wrote the live demo${tag ? ` of ${tag}` : ''} to out/demo/: index.html and ${names.length} sample pages.`);
     console.log('Open out/demo/index.html in a browser. The pages load the released theme from jsDelivr.');
   } catch (error) {
