@@ -590,8 +590,9 @@ The release workflow does this:
    under Breaking changes, Features, Fixes and Other changes.
 5. **Purges jsDelivr's cache** of the `@1` URLs of `github.setup`,
    `dist/github.css` and `dist/github.js`, so that pages get the new release
-   at once. jsDelivr can throttle a purge. A failed or throttled purge fails
-   the run: re-run the failed job after the time that its error gives.
+   at once. This runs in a job of its own. jsDelivr can throttle a purge. A
+   failed or throttled purge fails the run: re-run the failed purge job after
+   the time that its error gives. It purges again and tags nothing.
 
 The tags sit beside `main`, not on it, so `git describe` on `main` cannot find
 the last release. To see the last release, and the release that your branch
@@ -618,10 +619,17 @@ When pushes to `main` come close together, or a run is re-run:
 - **No second tag.** A pushed tag is never moved or deleted. A re-run after
   the tag was pushed tags nothing: it writes the GitHub release if that is
   missing, and purges again.
+- **Re-run the newest run only.** A re-run joins the same queue as a new
+  push. If you re-run an older run while a newer one waits, the re-run takes
+  the waiting run's place and GitHub cancels the newer run. The older run then
+  releases nothing, because its commit is not `main`'s head, and the newer
+  commits wait for the next push. So re-run only the newest run of the
+  release workflow, when no run is waiting. If a newer run was cancelled this
+  way, re-run that one.
 
-A `feat` or a breaking change cuts its release as soon as it reaches `main`,
-so do the Firefox and Safari check below on its branch, before it reaches
-`main`.
+The merge to `main` cuts the release at once. So for a `feat` or a breaking
+change, do the Firefox and Safari check below on its branch, after you rebase
+the branch on `main` and just before you merge it.
 
 ### Checking Firefox and Safari
 
@@ -633,9 +641,10 @@ another. Work through the whole list in Firefox, then again in Safari.
 
 #### Get the pages
 
-1. Check out the branch that cuts the release, and pull. Run `just setup` in
-   a new checkout, and again whenever a dependency has changed since you last
-   ran it. Without it, `just local-pages` stops with
+1. Just before you merge the branch that cuts the release, rebase it on
+   `main` and check it out, because the merge cuts the release. Run
+   `just setup` in a new checkout, and again whenever a dependency has
+   changed since you last ran it. Without it, `just local-pages` stops with
    `Cannot find package 'esbuild'`.
 2. Run `just local-pages`. It builds the theme from the branch, exports every
    sample page, and copies the pages to `out/local/` with the theme's
@@ -673,14 +682,14 @@ the tests use, unless a step gives another size. The height matters: in a
 taller window, more of the last headings reach the top of the screen, and
 the sidebar scrolls later.
 
-To tick the list off, copy its Markdown into a comment on the check's issue,
-such as [#12](https://github.com/chrisleaman/org-html-github/issues/12) for
-v1.0.0. Copy it from `README.md` itself, in your checkout or from GitHub's
-**Raw** view, because text copied from the rendered page loses the boxes.
-Each item is one line, so it shows whole in the comment. To see how a page
-should look, open its screenshot baselines in
-`tests/__screenshots__/screenshots.spec.ts/`, which Chromium rendered at
-1280px and 390px wide, in light and dark mode.
+To tick the list off, copy its Markdown into a comment on the branch's issue.
+For v1.0.0 the check had an issue of its own,
+[#12](https://github.com/chrisleaman/org-html-github/issues/12). Copy the
+list from `README.md` itself, in your checkout or from GitHub's **Raw** view,
+because text copied from the rendered page loses the boxes. Each item is one
+line, so it shows whole in the comment. To see how a page should look, open
+its screenshot baselines in `tests/__screenshots__/screenshots.spec.ts/`,
+which Chromium rendered at 1280px and 390px wide, in light and dark mode.
 
 #### The list
 
@@ -752,9 +761,9 @@ Light and dark mode, with the operating system in dark mode:
   its version, the operating system, what you saw and what you expected. A
   screenshot helps.
 - If the bug must be fixed before the release, fix it before the branch
-  reaches `main`, because the push to `main` cuts the release (see
+  reaches `main`, because the merge to `main` cuts the release (see
   [Releases](#releases)).
-- When both browsers pass, say so on the check's issue, with each browser's
+- When both browsers pass, say so on the branch's issue, with each browser's
   version and the commit that you checked (`git rev-parse --short HEAD`).
 
 ## Licence
