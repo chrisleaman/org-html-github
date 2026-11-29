@@ -112,11 +112,12 @@ async function swapInGitHubAlert(page: Page, block: Locator, { type, title, octi
 /**
  * Counts the pixels of two screenshots of the same size that differ by more
  * than `tolerance` in any channel. An Octicon drawn through a CSS mask and
- * the same path drawn as inline SVG differ by 1 in 255 at some edge pixels.
- * Anything that moves by a pixel differs by far more. The test page runs
- * without JS, so a blank page of its own decodes the images.
+ * the same path drawn as inline SVG differ at a few edge pixels, by up to
+ * about 20 in 255, by where the icon falls between pixels. Anything that
+ * moves by a pixel, and text smoothed another way, differ by far more. The
+ * test page runs without JS, so a blank page of its own decodes the images.
  */
-async function differingPixels(browser: Browser, a: Buffer, b: Buffer, tolerance = 8) {
+async function differingPixels(browser: Browser, a: Buffer, b: Buffer, tolerance = 32) {
   const page = await browser.newPage();
   try {
     return await page.evaluate(async ({ images, tolerance }) => {

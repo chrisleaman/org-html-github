@@ -6,8 +6,20 @@
  * block name was typed in, so the selectors ignore case. These rules copy the
  * upstream .markdown-alert rules onto those divs. GitHub's title is a
  * paragraph holding an Octicon and a word. Here the word is the ::before
- * box, and the icon is the ::after box, placed over the space left at the
- * start of the title and painted in the title's colour through a mask.
+ * box, and the icon is the ::after box, painted in the title's colour
+ * through a mask.
+ *
+ * The alert is a flex column, so that the icon can come first and the title
+ * can move up beside it. Two simpler layouts render the alert's text unlike
+ * the text around it, without the subpixel smoothing that Chrome gives text
+ * on most screens:
+ * - Positioning the icon makes the alert a positioned element, and Chrome
+ *   composites every positioned element after the sticky sidebar ToC.
+ * - Drawing the icon in the title's own box puts the title's text in a mask.
+ * A flex column lays its items out as blocks are laid out, except that their
+ * margins do not collapse. The upstream CSS gives blocks no top margin, so
+ * only a heading or a rule in an alert gets more space above it than GitHub
+ * gives it.
  *
  * The icons are the 16px info, light-bulb, report, alert and stop Octicons
  * from Octicons 19.43.0. jsDelivr serves dist/github.css on its own, so the
@@ -15,7 +27,8 @@
  */
 /*! Alert icons from Octicons (c) GitHub Inc., MIT. See LICENSE. */
 .markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i]) {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   padding: var(--base-size-8) var(--base-size-16);
   margin-bottom: var(--base-size-16);
   color: inherit;
@@ -35,20 +48,20 @@
   margin-bottom: 0;
 }
 
-/* The title: GitHub's title paragraph, with room for the icon and its 8px gap. */
+/*
+ * The title: GitHub's title paragraph, a 16px line moved up level with the
+ * icon, with room for the icon and its 8px gap.
+ */
 .markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])::before {
-  display: block;
   padding-left: 24px;
-  margin-bottom: var(--base-size-16);
+  margin: -16px 0 var(--base-size-16);
   font-weight: var(--base-text-weight-medium, 500);
   line-height: 1;
 }
 
-/* The icon: a 16px Octicon at the start of the title. */
+/* The icon: a 16px Octicon, first in the column, at the start of the title. */
 .markdown-body :is(div[class~="note" i], div[class~="tip" i], div[class~="important" i], div[class~="warning" i], div[class~="caution" i])::after {
-  position: absolute;
-  top: var(--base-size-8);
-  left: var(--base-size-16);
+  order: -1;
   width: 16px;
   height: 16px;
   content: "";
