@@ -21,7 +21,12 @@ export const budget = {
   'github.js': 6 * 1024,
 };
 
-const banner = '/*! org-html-github, MIT licence. Bundled third-party code keeps its own licence: see LICENSE. */';
+// jsDelivr serves each file on its own, so each carries the notices of the
+// code bundled into it.
+const banner = {
+  css: '/*! org-html-github, MIT licence. Bundles github-markdown-css (c) Sindre Sorhus, MIT. See LICENSE. */',
+  js: '/*! org-html-github, MIT licence. Bundled third-party code keeps its own licence: see LICENSE. */',
+};
 
 function buildOptions(outdir) {
   const shared = { bundle: true, minify: true, logLevel: 'warning' };
@@ -30,14 +35,14 @@ function buildOptions(outdir) {
       ...shared,
       entryPoints: [path.join(root, 'src/css/github.css')],
       outfile: path.join(outdir, 'github.css'),
-      banner: { css: banner },
+      banner: { css: banner.css },
     },
     {
       ...shared,
       entryPoints: [path.join(root, 'src/js/github.js')],
       outfile: path.join(outdir, 'github.js'),
       format: 'iife',
-      banner: { js: banner },
+      banner: { js: banner.js },
     },
   ];
 }
