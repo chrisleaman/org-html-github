@@ -155,7 +155,29 @@ Not built yet: see issue #8.
 
 ### Sorting tables
 
-Not built yet: see issue #9.
+Click a header cell to sort a table by that column. The first click sorts in
+ascending order, and the next click reverses the order. From the keyboard,
+Tab moves to a header cell and Enter sorts. An arrow beside the header text
+shows which column is sorted, and in which direction.
+
+- **Numbers** sort as numbers, so 9 comes before 10. Negative numbers and
+  decimals sort correctly too.
+- **Row groups**, the rows between two horizontal rules, each sort on their
+  own, so the groups stay as you wrote them.
+- **Dates** sort as text. ISO dates (`2026-03-11`) and Org timestamps
+  (`<2026-03-11 Wed>`) therefore sort in date order, but dates such as
+  `3/11/2026` do not.
+
+Every table with a header row sorts. A table with no horizontal rule under
+its first row has no header row, so it does not sort. To stop a table that
+has a header row from sorting, mark it `plain`:
+
+```org
+#+ATTR_HTML: :class plain
+| Unit | Metres |
+|------+--------|
+| feet | 0.3048 |
+```
 
 ### Searching tables
 
@@ -234,6 +256,7 @@ src/css/github.css  the upstream CSS, then one @import line per Org-layer partia
 src/css/org-*.css   Org-layer partials, one per feature
 src/js/github.js    one import line per feature module
 src/js/*.js         feature modules
+src/js/lib/*.js     rules that several feature modules share
 samples/*.org       sample pages, with invented content
 docker/Dockerfile   Emacs 31.1 with Org 9.8.13 from GNU ELPA and htmlize from NonGNU ELPA
 scripts/            the build, the export and the test runner that the recipes call
@@ -272,6 +295,10 @@ Each sample page is compared with a full-page baseline at 1280px and 390px
 wide, in light and dark mode, in Chromium. The baselines are in
 `tests/__screenshots__/screenshots.spec.ts/`. A new sample page gets its
 screenshot tests with no change to the tests.
+
+A feature's own tests can also compare a state that needs a click or a key
+press, such as a sorted table, with a baseline. Those baselines are in
+`tests/__screenshots__/<feature>.spec.ts/`.
 
 The browser always renders on Linux in the pinned image, so a baseline made on
 any machine matches in CI. After a change that should alter the look of a
