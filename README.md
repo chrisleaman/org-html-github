@@ -1,0 +1,212 @@
+# org-html-github
+
+A theme that makes Emacs Org mode's HTML export look like a README rendered on
+GitHub. One line in an Org file switches it on.
+
+The theme is CSS, JS and Org export settings. The CSS is
+[github-markdown-css](https://github.com/sindresorhus/github-markdown-css), the
+CSS that GitHub uses to render markdown, plus this repo's Org layer: styles for
+what Org exports that markdown never does. The theme ships no Emacs Lisp.
+
+## Usage
+
+Put this line at the top of an Org file:
+
+```org
+#+SETUPFILE: https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1/github.setup
+```
+
+Then add these lines to your Emacs config:
+
+```elisp
+(with-eval-after-load 'org
+  (add-to-list 'org-safe-remote-resources
+               "\\`https://cdn\\.jsdelivr\\.net/gh/chrisleaman/org-html-github@"))
+(with-eval-after-load 'ox-html
+  (setq org-html-htmlize-output-type 'css))
+```
+
+- The first line lets Org fetch the setup file without asking you each time.
+- The second line makes code blocks carry CSS classes instead of the colours
+  of your own Emacs theme. It needs the `htmlize` package from NonGNU ELPA.
+  Org has no keyword for this setting, so a setup file cannot set it.
+
+Export as usual, for example with `C-c C-e h h`. The page links the theme's
+CSS and JS from jsDelivr, so it needs the network to look right. `@1` follows
+the newest `v1.x.y` release, so pages that you exported earlier get fixes
+without being exported again.
+
+### Content defaults
+
+The setup file sets these export options:
+
+| Option | Effect |
+|:--|:--|
+| `num:nil` | No section numbers, as on GitHub. |
+| `^:{}` | Sub- and superscripts only with braces, so `snake_case` stays as typed. |
+| `H:6` | Headlines down to level 6 export as headings, not list items. |
+| `toc:3` | The table of contents lists three levels of headings. |
+
+A file's own `#+OPTIONS` line, placed after its `#+SETUPFILE` line, overrides
+these defaults option by option. This file numbers its sections and has no
+table of contents, and keeps `^:{}` and `H:6`:
+
+```org
+#+SETUPFILE: https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1/github.setup
+#+OPTIONS: num:t toc:nil
+```
+
+A file's own `#+HTML_HEAD` lines are added to the theme's lines.
+
+## Features
+
+### Alerts
+
+Not built yet: see issue #4.
+
+### Labels
+
+Not built yet: see issue #4.
+
+### Code blocks
+
+Not built yet: see issue #5.
+
+### Table of contents
+
+Not built yet: see issue #7.
+
+### Section highlight
+
+Not built yet: see issue #8.
+
+### Sorting tables
+
+Not built yet: see issue #9.
+
+### Searching tables
+
+Not built yet: see issue #10.
+
+### Column filters
+
+Not built yet: see issue #11.
+
+### Checkboxes
+
+Not built yet: see issue #6.
+
+### Light and dark mode
+
+Not built yet: see issue #3.
+
+## Development
+
+### Tools
+
+- [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/), at the
+  version that `packageManager` in `package.json` names.
+- [just](https://just.systems/), to run the recipes below.
+- [Docker](https://www.docker.com/). The sample pages export in a pinned Emacs
+  image, and the tests run Chromium in Playwright's pinned Linux image. You do
+  not need Emacs or a local browser.
+
+### Recipes
+
+| Recipe | What it does |
+|:--|:--|
+| `just setup` | Installs the packages, builds the Emacs image and pulls the browser image. Run it once after you clone, and again after a dependency changes. |
+| `just build` | Bundles `dist/github.css` and `dist/github.js` with esbuild. It fails when `dist/github.css` is over 12 KB gzipped or `dist/github.js` is over 6 KB gzipped. |
+| `just watch` | Rebuilds `dist/` on every change under `src/`. |
+| `just export` | Exports each sample page, `samples/*.org`, to `out/samples/*.html` with `emacs --batch -Q`. |
+| `just test` | Builds, exports, and runs every test. |
+| `just test-update-screenshots` | Builds, exports, and rewrites each screenshot baseline that no longer matches. |
+
+`dist/` and `out/` are not committed. Only release commits hold `dist/`.
+
+### Layout
+
+```
+github.setup        the setup file
+src/css/github.css  the upstream CSS, then one @import line per Org-layer partial
+src/css/org-*.css   Org-layer partials, one per feature
+src/js/github.js    one import line per feature module
+src/js/*.js         feature modules
+samples/*.org       sample pages, with invented content
+docker/Dockerfile   Emacs 31.1 with Org 9.8.13 from GNU ELPA and htmlize from NonGNU ELPA
+scripts/            the build, the export and the test runner that the recipes call
+tests/              Playwright tests, and screenshot baselines in tests/__screenshots__/
+```
+
+### How the tests see unreleased files
+
+The tests open the exact HTML that `just export` wrote. The sample pages name
+the setup file by relative path (`#+SETUPFILE: ../github.setup`), so the
+export uses the setup file in your checkout, but the HTML still links the
+theme's CSS and JS on jsDelivr.
+
+The tests read that jsDelivr prefix from `github.setup`: it is the folder of
+the `dist/github.css` link. Playwright answers every request under the prefix
+from local `dist/`, so the tests check the files you just built. It serves the
+sample pages from `http://samples.test/`, answered from `out/samples/`. Any
+other request is blocked and fails the test, and so does a request for a file
+that `dist/` does not have.
+
+`just test` starts Chromium as a Playwright server in
+`mcr.microsoft.com/playwright:v<version>-noble`, where `<version>` is the
+`@playwright/test` version in the lockfile. The tests run on your machine and
+connect to it. To run some of the tests only, pass Playwright's own arguments
+to the script after a build and an export:
+
+```sh
+node scripts/test.mjs tests/page.spec.ts
+```
+
+### Screenshots
+
+Each sample page is compared with a full-page baseline at 1280px and 390px
+wide, in light and dark mode, in Chromium. The baselines are in
+`tests/__screenshots__/screenshots.spec.ts/`. A new sample page gets its
+screenshot tests with no change to the tests.
+
+The browser always renders on Linux in the pinned image, so a baseline made on
+any machine matches in CI. After a change that should alter the look of a
+page, run `just test-update-screenshots`, look at each changed PNG, and commit
+the baselines with the change.
+
+### Adding a feature
+
+A feature adds its own files and one import line in each entry file, so that
+features built in parallel do not edit the same lines:
+
+- **CSS:** `src/css/org-<feature>.css`, and `@import "./org-<feature>.css";`
+  at the end of `src/css/github.css`. Use the upstream CSS variables for every
+  colour.
+- **JS:** `src/js/<feature>.js`, and `import './<feature>.js';` at the end of
+  `src/js/github.js`. A module does its work when it is imported. The setup
+  file loads the script with `defer`, so the page is parsed by then.
+- **Sample page:** `samples/<feature>.org`, with invented content, starting
+  with `#+SETUPFILE: ../github.setup`.
+- **Tests:** `tests/<feature>.spec.ts`. Import `test` and `expect` from
+  `./fixtures`, and open the page with `openSample('<feature>')`.
+- **Baselines:** run `just test-update-screenshots` to make the new page's
+  baselines.
+
+`.gitattributes` gives both entry files git's union merge, so two branches
+that each add an import line merge without a conflict.
+
+### Continuous integration
+
+Not built yet: see issue #2.
+
+### Releases
+
+Not built yet: see issue #13.
+
+### Checking Firefox and Safari
+
+Not built yet: see issue #12.
+
+## Licence
+
+MIT. Bundled third-party code keeps its own licence: see [LICENSE](LICENSE).
