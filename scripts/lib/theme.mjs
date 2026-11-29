@@ -1,6 +1,7 @@
 // Where github.setup links the theme from, read by the tests, which answer
-// those requests from dist/, and by scripts/local-pages.mjs, which points the
-// local copies of the pages at the files beside them.
+// those requests from dist/, by scripts/local-pages.mjs, which points the
+// local copies of the pages at the files beside them, and by the scripts that
+// purge jsDelivr's cache and build the live demo.
 
 /**
  * Returns the jsDelivr folder that a setup file links the theme's CSS and JS
@@ -21,4 +22,16 @@ export function readThemePrefix(setup) {
     throw new Error(`github.setup links files outside ${prefix}: ${elsewhere.join(', ')}`);
   }
   return prefix;
+}
+
+/**
+ * Returns the URL of the setup file itself, as a page names it in its
+ * SETUPFILE line: github.setup in the folder above the theme's dist/ folder,
+ * at the same release.
+ *
+ * @param {string} setup The text of the setup file.
+ * @returns {string}
+ */
+export function setupFileUrl(setup) {
+  return `${new URL('..', readThemePrefix(setup)).href}github.setup`;
 }

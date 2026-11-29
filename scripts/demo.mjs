@@ -1,0 +1,300 @@
+// Builds the live demo (Routine choices, Q29) in out/demo/: every sample page,
+// exported with the URL form of the setup file, and an index page that links
+// each of them. The release workflow deploys the folder to GitHub Pages.
+//
+//   node scripts/demo.mjs                  the sample pages in this checkout
+//   node scripts/demo.mjs --release <tag>  the sample pages of release <tag>,
+//                                          once jsDelivr serves that release
+//
+// The sample pages name the setup file by relative path, so that the tests
+// check the setup file in the checkout (Routine choices, Q8). The live demo is
+// the one place that names it by its jsDelivr URL, as a user's page does.
+// Each page is copied to out/demo-src/ with its SETUPFILE line changed to the
+// URL, and exported from there in the pinned Emacs image, which fetches the
+// setup file from jsDelivr. The pages then load the released theme from
+// jsDelivr too, whatever this checkout's dist/ holds.
+//
+// With --release, the sample pages and the setup file come from the tag,
+// through git, not from the checkout. Before it exports them, the script
+// checks that jsDelivr serves the tag's own setup file, CSS and JS at the
+// range that the pages link, so that the demo shows that release. The release
+// workflow runs it with the tag that it has just released, or, in a run by
+// hand, with the last release.
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { exportOrg, root } from './lib/run.mjs';
+import { readThemePrefix, setupFileUrl } from './lib/theme.mjs';
+import { errorAnnotation } from './purge.mjs';
+
+const repo = 'https://github.com/chrisleaman/org-html-github';
+
+/**
+ * What the index page says about each sample page, in the order that it lists
+ * them. A new sample page needs an entry here: tests/demo.spec.ts fails until
+ * it has one. The text is Org markup.
+ */
+export const pages = [
+  { name: 'readme', label: 'A project README', about: 'text, headings, code blocks, a table, and the table of contents in a sidebar on a wide screen.' },
+  { name: 'baseline', label: 'Everything else that Org exports', about: 'figures, tables, listings, blocks, all six levels of headings and footnotes, under a subtitle, an author and a date.' },
+  { name: 'alerts', label: 'Alerts', about: 'Org\'s note, tip, important, warning and caution blocks as GitHub\'s alerts.' },
+  { name: 'labels', label: 'Labels', about: 'TODO keywords, priorities and tags as GitHub\'s labels, and muted timestamps.' },
+  { name: 'checkboxes', label: 'Checkboxes', about: 'Org\'s checkboxes as GitHub\'s task lists.' },
+  { name: 'code', label: 'Code blocks', about: 'GitHub\'s syntax colours, and a language label and a copy button on each block.' },
+  { name: 'code-inline', label: 'Code blocks with inline colours', about: 'a page exported without the htmlize setting that the README asks for. The theme removes the colours that Emacs wrote into it.' },
+  { name: 'sort', label: 'Sorting tables', about: 'a click on a header cell sorts the table, by number, date or text.' },
+  { name: 'search', label: 'Searching tables', about: 'a search box above each table with more than 10 rows.' },
+  { name: 'filters', label: 'Filtering tables', about: 'a filter for each column of a table with a search box, with number comparisons such as =>100=.' },
+  { name: 'scrollspy', label: 'The section highlight', about: 'the sidebar table of contents highlights the section on screen as the page scrolls.' },
+  { name: 'toc', label: 'A long table of contents', about: 'a sidebar taller than the screen, which scrolls to keep the highlighted section in view.' },
+  { name: 'toc-keyword', label: 'TOC keywords', about: '=#+TOC:= keywords that put more lists of headings in the text.' },
+  { name: 'toc-nil-keyword', label: 'A table of contents from a TOC keyword', about: '=toc:nil=, and a =#+TOC:= keyword whose list becomes the sidebar.' },
+  { name: 'toc-nil', label: 'No table of contents', about: '=toc:nil= keeps one centred column at every width.' },
+];
+
+const relativeSetup = /^#\+SETUPFILE:[ \t]*\.\.\/github\.setup[ \t]*$/gim;
+
+/**
+ * Returns a sample page with its SETUPFILE line naming the setup file by URL
+ * instead of by relative path. Everything else stays as it is.
+ *
+ * @param {string} org The text of the sample page.
+ * @param {string} setupUrl
+ * @returns {string}
+ */
+export function demoPage(org, setupUrl) {
+  const found = org.match(relativeSetup) ?? [];
+  if (found.length !== 1) {
+    throw new Error(`The page has the line "#+SETUPFILE: ../github.setup" ${found.length} times, not once`);
+  }
+  return org.replace(relativeSetup, `#+SETUPFILE: ${setupUrl}`);
+}
+
+/**
+ * Returns a page's TITLE keyword, or undefined when it has none.
+ *
+ * @param {string} org
+ * @returns {string | undefined}
+ */
+export function pageTitle(org) {
+  return org.match(/^#\+TITLE:[ \t]*(.*?)[ \t]*$/im)?.[1] || undefined;
+}
+
+/**
+ * Returns the Org text of the index page, which links each sample page that
+ * `names` lists: first those that `pages` describes, in its order, then any
+ * others, by title.
+ *
+ * @param {{ setupUrl: string, names: string[], titles?: Record<string, string | undefined>, tag?: string }} options
+ * @returns {string}
+ */
+export function indexPage({ setupUrl, names, titles = {}, tag }) {
+  const described = pages.filter((page) => names.includes(page.name));
+  const others = names.filter((name) => !pages.some((page) => page.name === name)).sort();
+  const release = tag ? `, from release [[${repo}/releases/tag/${tag}][${tag}]]` : '';
+  return [
+    `#+SETUPFILE: ${setupUrl}`,
+    '#+TITLE: org-html-github',
+    '#+DESCRIPTION: The live demo of org-html-github, a theme that makes Org mode\'s HTML export look like GitHub.',
+    '#+OPTIONS: toc:nil',
+    '',
+    `This is the live demo of [[${repo}][org-html-github]], a theme that makes Emacs Org mode's HTML export look like a README rendered on GitHub.`,
+    '',
+    `Each page below is one of the theme's sample pages${release}. Their content is invented. Org exported each page with this line at its top, so the page loads the theme from jsDelivr, as your own pages do:`,
+    '',
+    '#+begin_src org',
+    `,#+SETUPFILE: ${setupUrl}`,
+    '#+end_src',
+    '',
+    ...described.map(({ name, label, about }) => `- [[file:${name}.html][${label}]]: ${about}`),
+    ...others.map((name) => `- [[file:${name}.html][${titles[name] ?? name}]]`),
+    '',
+    `The Org source of each page is in the repository's [[${repo}/tree/${tag ?? 'main'}/samples][samples folder]]. The [[${repo}#readme][README]] says how to use the theme.`,
+    '',
+  ].join('\n');
+}
+
+/** The files that a page links or loads by relative path, without any #hash or ?query. */
+function relativeLinks(html) {
+  return [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)]
+    .map(([, link]) => link.split(/[?#]/)[0])
+    .filter((link) => link !== '' && !link.startsWith('/') && !/^[a-z][a-z0-9+.-]*:/i.test(link));
+}
+
+/**
+ * Returns what is wrong with the exported demo in `outdir`, or an empty list.
+ * Each page, the index included, must link the theme from `prefix`, which
+ * shows that Org fetched and applied the remote setup file. The index must
+ * link each sample page, and every file that a page loads by relative path
+ * must be in `outdir`.
+ *
+ * @param {string} outdir
+ * @param {string[]} names The sample pages' names.
+ * @param {string} prefix Where the setup file links the theme from.
+ * @returns {string[]}
+ */
+export function demoProblems(outdir, names, prefix) {
+  const problems = [];
+  const html = new Map();
+  for (const page of [...names, 'index']) {
+    const file = path.join(outdir, `${page}.html`);
+    if (existsSync(file)) html.set(page, readFileSync(file, 'utf8'));
+    else problems.push(`${page}.html is missing`);
+  }
+  if (html.has('index')) {
+    const linked = relativeLinks(html.get('index'));
+    for (const name of names) {
+      if (!linked.includes(`${name}.html`)) problems.push(`index.html does not link ${name}.html`);
+    }
+  }
+  for (const [page, text] of html) {
+    if (!text.includes(`href="${prefix}github.css"`) || !text.includes(`src="${prefix}github.js"`)) {
+      problems.push(`${page}.html does not link the theme from ${prefix}`);
+    }
+    for (const file of new Set(relativeLinks(text))) {
+      if (!existsSync(path.join(outdir, file))) problems.push(`${page}.html loads ${file}, which is not in the demo`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Returns each file that jsDelivr does not serve byte for byte as `contents`,
+ * or an empty list when it serves every one.
+ *
+ * @param {{ path: string, url: string, contents: Buffer }[]} files
+ * @param {{ fetch?: typeof globalThis.fetch }} [options]
+ * @returns {Promise<string[]>}
+ */
+export async function servedProblems(files, { fetch = globalThis.fetch } = {}) {
+  const problems = [];
+  for (const { path: file, url, contents } of files) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+      if (response.status !== 200) {
+        problems.push(`${url}: jsDelivr answered HTTP ${response.status}`);
+        continue;
+      }
+      const served = Buffer.from(await response.arrayBuffer());
+      if (!served.equals(contents)) {
+        const version = response.headers.get('x-jsd-version') ?? 'unknown';
+        problems.push(`${url} is not ${file} of this release: jsDelivr serves version ${version}`);
+      }
+    } catch (error) {
+      problems.push(`${url}: ${error.message}`);
+    }
+  }
+  return problems;
+}
+
+/** The setup file and every file in samples/, from this checkout. */
+function checkoutFiles() {
+  const samples = new Map(
+    readdirSync(path.join(root, 'samples'), { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => [entry.name, readFileSync(path.join(root, 'samples', entry.name))]),
+  );
+  return { setup: readFileSync(path.join(root, 'github.setup'), 'utf8'), samples, read: undefined };
+}
+
+function git(...args) {
+  return execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** The setup file and every file in samples/, at release `tag`, and a reader for its other files. */
+function releaseFiles(tag) {
+  if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error(`${tag} is not a release tag, vX.Y.Z`);
+  try {
+    git('rev-parse', '--quiet', '--verify', `refs/tags/${tag}^{commit}`);
+  } catch {
+    throw new Error(`There is no tag ${tag} here. Run \`git fetch --tags\` first.`);
+  }
+  const read = (file) => git('cat-file', 'blob', `${tag}:${file}`);
+  // Each entry is "<mode> <type> <object>\t<path>", ended by NUL.
+  const samples = new Map(
+    git('ls-tree', '-z', tag, 'samples/').toString('utf8').split('\0').filter(Boolean)
+      .map((entry) => entry.split('\t'))
+      .filter(([info]) => info.split(' ')[1] === 'blob')
+      .map(([, file]) => [path.posix.basename(file), read(file)]),
+  );
+  return { setup: read('github.setup').toString('utf8'), samples, read };
+}
+
+/**
+ * Builds the live demo in out/demo/, from this checkout or from release
+ * `tag`, and resolves with the sample pages' names.
+ *
+ * @param {{ tag?: string }} [options]
+ * @returns {Promise<string[]>}
+ */
+export async function buildDemo({ tag } = {}) {
+  const { setup, samples, read } = tag ? releaseFiles(tag) : checkoutFiles();
+  const prefix = readThemePrefix(setup);
+  const setupUrl = setupFileUrl(setup);
+
+  if (tag) {
+    const problems = await servedProblems([
+      { path: 'github.setup', url: setupUrl, contents: read('github.setup') },
+      { path: 'dist/github.css', url: `${prefix}github.css`, contents: read('dist/github.css') },
+      { path: 'dist/github.js', url: `${prefix}github.js`, contents: read('dist/github.js') },
+    ]);
+    if (problems.length > 0) {
+      throw new Error([
+        `jsDelivr does not serve ${tag} at ${new URL('..', prefix).href} yet:`,
+        ...problems,
+        'jsDelivr can serve the release before for some minutes after a release, even after the purge. Wait, then run the release workflow by hand, which deploys the demo of the last release.',
+      ].join('\n'));
+    }
+  }
+
+  const names = [...samples.keys()].filter((file) => file.endsWith('.org')).map((file) => file.slice(0, -'.org'.length)).sort();
+  if (names.length === 0) throw new Error('There are no sample pages, samples/*.org');
+  if (names.includes('index')) throw new Error('A sample page cannot be named index: the demo\'s index page has that name');
+
+  // Start from empty folders, so a deleted sample page leaves no stale file.
+  const srcdir = path.join(root, 'out', 'demo-src');
+  const outdir = path.join(root, 'out', 'demo');
+  for (const dir of [srcdir, outdir]) {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+  }
+  for (const [file, contents] of samples) {
+    if (!file.endsWith('.org')) {
+      // A file that a page loads, such as an image.
+      writeFileSync(path.join(outdir, file), contents);
+      continue;
+    }
+    try {
+      writeFileSync(path.join(srcdir, file), demoPage(contents.toString('utf8'), setupUrl));
+    } catch (error) {
+      throw new Error(`samples/${file}: ${error.message}`);
+    }
+  }
+  const titles = Object.fromEntries(names.map((name) => [name, pageTitle(samples.get(`${name}.org`).toString('utf8'))]));
+  writeFileSync(path.join(srcdir, 'index.org'), indexPage({ setupUrl, names, titles, tag }));
+
+  await exportOrg('out/demo', ['index', ...names].map((name) => `out/demo-src/${name}.org`), { setupUrl });
+
+  const problems = demoProblems(outdir, names, prefix);
+  if (problems.length > 0) throw new Error(`The live demo in out/demo/ is not right:\n${problems.join('\n')}`);
+  return names;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const args = process.argv.slice(2);
+    if (!(args.length === 0 || (args.length === 2 && args[0] === '--release'))) {
+      throw new Error('Usage: node scripts/demo.mjs [--release <tag>]');
+    }
+    const tag = args[1];
+    const names = await buildDemo({ tag });
+    console.log(`Wrote the live demo${tag ? ` of ${tag}` : ''} to out/demo/: index.html and ${names.length} sample pages.`);
+    console.log('Open out/demo/index.html in a browser. The pages load the released theme from jsDelivr.');
+  } catch (error) {
+    console.error(error.message);
+    if (process.env.GITHUB_ACTIONS === 'true') console.log(errorAnnotation('Live demo', error.message));
+    process.exit(1);
+  }
+}

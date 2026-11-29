@@ -8,6 +8,10 @@
 ;; Each FILE.org is exported to OUTDIR/FILE.html.  The sample pages name
 ;; the setup file by relative path (#+SETUPFILE: ../github.setup), so an
 ;; export tests the setup file in this checkout, not a released one.
+;;
+;; The live demo's copies of the sample pages name the setup file by its
+;; jsDelivr URL instead (scripts/demo.mjs).  For them, EXPORT_SETUP_URL
+;; holds that URL, the one remote file that the export may fetch.
 
 ;;; Code:
 
@@ -20,6 +24,19 @@
 
 (unless (string-prefix-p "9.8." (org-version))
   (error "Expected Org 9.8.x from GNU ELPA, but loaded Org %s" (org-version)))
+
+;; Org fetches a remote setup file only when its URL matches
+;; org-safe-remote-resources, and otherwise asks, which batch mode cannot
+;; do.  The `safe' policy never asks: it fetches the URL that
+;; EXPORT_SETUP_URL names and nothing else.  The sample pages themselves
+;; fetch nothing.
+(defconst export-setup-url
+  (let ((url (getenv "EXPORT_SETUP_URL")))
+    (and url (not (string-empty-p url)) url)))
+(setq org-resource-download-policy 'safe
+      org-safe-remote-resources
+      (and export-setup-url
+           (list (concat "\\`" (regexp-quote export-setup-url) "\\'"))))
 
 ;; Code blocks get htmlize's CSS classes instead of inline colours
 ;; (decision 7).  Users set the same thing in their own Emacs config.
@@ -75,6 +92,12 @@
   (unless (and outdir files)
     (error "Usage: emacs --batch -Q -l export.el OUTDIR FILE.org..."))
   (make-directory outdir t)
+  ;; Fetch the remote setup file once, before any page, so that a fetch
+  ;; that fails stops the export instead of leaving the pages without the
+  ;; theme.  Org keeps it in its cache, and every page reads it from there.
+  (when export-setup-url
+    (org-file-contents export-setup-url)
+    (message "Fetched %s" export-setup-url))
   (dolist (file files)
     (let ((target (expand-file-name
                    (concat (file-name-base file) ".html") outdir)))

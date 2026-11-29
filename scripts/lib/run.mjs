@@ -1,6 +1,6 @@
 // Shared helpers for the scripts that the justfile calls: the repo root, the
-// two pinned Docker images, running a command, and the bash that runs the
-// repo's shell scripts.
+// two pinned Docker images, running a command, exporting Org files in the
+// Emacs image, and the bash that runs the repo's shell scripts.
 
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -61,6 +61,29 @@ export function run(command, args, { cwd = root, env, capture = false, quiet = f
 /** Docker's --user flag on Linux and macOS, so files written to the repo stay the caller's. */
 export function hostUser() {
   return process.getuid ? ['--user', `${process.getuid()}:${process.getgid()}`] : [];
+}
+
+/**
+ * Exports Org files to HTML in `outdir` with scripts/export.el, in the pinned
+ * Emacs image, after building it. Paths are relative to the repo root, which
+ * the container sees as its working folder. With `setupUrl`, the export may
+ * fetch that one remote setup file, and no other remote file.
+ *
+ * @param {string} outdir
+ * @param {string[]} files
+ * @param {{ setupUrl?: string }} [options]
+ */
+export async function exportOrg(outdir, files, { setupUrl } = {}) {
+  await buildEmacsImage();
+  await run('docker', [
+    'run', '--rm',
+    ...hostUser(),
+    ...(setupUrl ? ['--env', `EXPORT_SETUP_URL=${setupUrl}`] : []),
+    '--mount', `type=bind,source=${root},target=/work`,
+    '--workdir', '/work',
+    emacsImage,
+    'emacs', '--batch', '-Q', '-l', 'scripts/export.el', outdir, ...files,
+  ]);
 }
 
 /**

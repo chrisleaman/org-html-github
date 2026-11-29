@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root } from './lib/run.mjs';
-import { readThemePrefix } from './lib/theme.mjs';
+import { readThemePrefix, setupFileUrl } from './lib/theme.mjs';
 
 const cdn = 'https://cdn.jsdelivr.net/gh/';
 const purgeHost = 'https://purge.jsdelivr.net/';
@@ -29,9 +29,7 @@ const purgeHost = 'https://purge.jsdelivr.net/';
 export function purgeUrls(setup) {
   const prefix = readThemePrefix(setup);
   if (!prefix.startsWith(cdn)) throw new Error(`github.setup links the theme from ${prefix}, not from ${cdn}`);
-  // The prefix is the dist/ folder, so the setup file sits one folder up.
-  const release = new URL('..', prefix).href;
-  return [`${release}github.setup`, `${prefix}github.css`, `${prefix}github.js`]
+  return [setupFileUrl(setup), `${prefix}github.css`, `${prefix}github.js`]
     .map((url) => purgeHost + url.slice('https://cdn.jsdelivr.net/'.length));
 }
 

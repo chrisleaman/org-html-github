@@ -29,6 +29,10 @@ export:
 local-pages: build export
     node scripts/local-pages.mjs
 
+# Export the sample pages with the released theme from jsDelivr, as the live demo, to out/demo/
+demo:
+    node scripts/demo.mjs
+
 # Build, export, and run every test in the pinned browser image
 test: build export
     node scripts/test.mjs

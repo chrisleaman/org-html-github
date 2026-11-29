@@ -1,0 +1,168 @@
+// The live demo, scripts/demo.mjs (Routine choices, Q29). No test runs the
+// export or calls jsDelivr: `just demo` does both. These tests check what the
+// demo is made of, and need no browser.
+
+import { expect, test } from '@playwright/test';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { demoPage, demoProblems, indexPage, pageTitle, pages, servedProblems } from '../scripts/demo.mjs';
+import { setupFileUrl } from '../scripts/lib/theme.mjs';
+import { sampleNames, themePrefix } from './fixtures';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const setup = readFileSync(path.join(root, 'github.setup'), 'utf8');
+const setupUrl = setupFileUrl(setup);
+
+test('the setup file\'s own URL is the folder above the theme\'s dist/ folder, read from github.setup', () => {
+  expect(setupUrl).toBe('https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1/github.setup');
+  expect(themePrefix).toBe(setupUrl.replace(/github\.setup$/, 'dist/'));
+});
+
+test.describe('a sample page in the demo', () => {
+  test('names the setup file by its URL, and is otherwise the sample page as it is', () => {
+    for (const name of sampleNames) {
+      const org = readFileSync(path.join(root, 'samples', `${name}.org`), 'utf8');
+      const page = demoPage(org, setupUrl);
+      expect(page, name).toContain(`#+SETUPFILE: ${setupUrl}`);
+      expect(page, name).not.toContain('../github.setup');
+      expect(page.replace(setupUrl, '../github.setup'), name).toBe(org);
+    }
+  });
+
+  test('keeps the line ending of the setup line', () => {
+    const page = demoPage('#+SETUPFILE: ../github.setup\r\n#+TITLE: Tides\r\n', setupUrl);
+    expect(page).toBe(`#+SETUPFILE: ${setupUrl}\r\n#+TITLE: Tides\r\n`);
+  });
+
+  test('stops the demo when the page does not name the setup file by relative path once', () => {
+    expect(() => demoPage('#+TITLE: Tides\n', setupUrl)).toThrow('not once');
+    expect(() => demoPage(`#+SETUPFILE: ${setupUrl}\n`, setupUrl)).toThrow('not once');
+    expect(() => demoPage('#+SETUPFILE: ../github.setup\n#+SETUPFILE: ../github.setup\n', setupUrl)).toThrow('not once');
+  });
+});
+
+test.describe('the index page', () => {
+  const titles = Object.fromEntries(sampleNames.map((name) => [
+    name, pageTitle(readFileSync(path.join(root, 'samples', `${name}.org`), 'utf8')),
+  ]));
+
+  test('lists every sample page, and no page that is not one', () => {
+    expect(pages.map((page) => page.name).sort()).toEqual([...sampleNames].sort());
+  });
+
+  test('links each sample page once, and loads the theme by the setup file\'s URL', () => {
+    const index = indexPage({ setupUrl, names: sampleNames, titles });
+    expect(index.split(/\r?\n/)[0]).toBe(`#+SETUPFILE: ${setupUrl}`);
+    for (const name of sampleNames) {
+      expect(index.split(`[[file:${name}.html]`).length - 1, name).toBe(1);
+    }
+  });
+
+  test('names the release, and links the release and its sample pages\' Org source', () => {
+    const index = indexPage({ setupUrl, names: sampleNames, titles, tag: 'v1.4.2' });
+    expect(index).toContain('[[https://github.com/chrisleaman/org-html-github/releases/tag/v1.4.2][v1.4.2]]');
+    expect(index).toContain('https://github.com/chrisleaman/org-html-github/tree/v1.4.2/samples');
+  });
+
+  test('without a release, links the Org source on main', () => {
+    const index = indexPage({ setupUrl, names: sampleNames, titles });
+    expect(index).toContain('https://github.com/chrisleaman/org-html-github/tree/main/samples');
+    expect(index).not.toContain('/releases/');
+  });
+
+  test('lists a page that it has nothing to say about by its title, or by its name, after the others', () => {
+    const index = indexPage({ setupUrl, names: ['tides', 'alerts', 'currents'], titles: { tides: 'Tide tables' } });
+    const items = index.split(/\r?\n/).filter((line) => line.startsWith('- '));
+    expect(items).toHaveLength(3);
+    expect(items[0]).toContain('[[file:alerts.html]');
+    expect(items.slice(1)).toEqual(['- [[file:currents.html][currents]]', '- [[file:tides.html][Tide tables]]']);
+  });
+
+  test('leaves out a listed page that the release does not have', () => {
+    const index = indexPage({ setupUrl, names: ['alerts'], titles: {} });
+    expect(index).toContain('[[file:alerts.html]');
+    expect(index).not.toContain('[[file:readme.html]');
+  });
+
+  test('a page\'s title is its TITLE keyword, in any case', () => {
+    expect(pageTitle('#+SETUPFILE: ../github.setup\r\n#+title: Tide tables\r\n\nText')).toBe('Tide tables');
+    expect(pageTitle('No title here')).toBeUndefined();
+  });
+});
+
+test.describe('the built demo', () => {
+  const linkTheme = `<link rel="stylesheet" href="${themePrefix}github.css">\n<script defer src="${themePrefix}github.js"></script>`;
+  let outdir: string;
+
+  test.beforeEach(() => {
+    outdir = mkdtempSync(path.join(os.tmpdir(), 'org-html-github-demo-'));
+    mkdirSync(outdir, { recursive: true });
+  });
+
+  test.afterEach(() => {
+    rmSync(outdir, { recursive: true, force: true });
+  });
+
+  function write(file: string, html: string) {
+    writeFileSync(path.join(outdir, file), html);
+  }
+
+  test('passes when every page links the theme, and every file that a page loads is there', () => {
+    write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a> <a href="code.html#org1234567">Code</a>`);
+    write('alerts.html', `${linkTheme}<a href="index.html">Home</a> <a href="#top">Top</a> <img src="tide.svg">`);
+    write('code.html', `${linkTheme}<a href="https://example.com/">Elsewhere</a>`);
+    write('tide.svg', '<svg/>');
+    expect(demoProblems(outdir, ['alerts', 'code'], themePrefix)).toEqual([]);
+  });
+
+  test('fails when Org left out the setup file, so that a page does not link the theme', () => {
+    write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a>`);
+    write('alerts.html', '<p>No theme</p>');
+    expect(demoProblems(outdir, ['alerts'], themePrefix)).toEqual([
+      `alerts.html does not link the theme from ${themePrefix}`,
+    ]);
+  });
+
+  test('fails when a page is missing, the index does not link it, or a page loads a file that is not there', () => {
+    write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a>`);
+    write('alerts.html', `${linkTheme}<img src="tide.svg">`);
+    expect(demoProblems(outdir, ['alerts', 'code'], themePrefix)).toEqual([
+      'code.html is missing',
+      'index.html does not link code.html',
+      'alerts.html loads tide.svg, which is not in the demo',
+    ]);
+  });
+});
+
+test.describe('the check that jsDelivr serves the release', () => {
+  const files = [
+    { path: 'github.setup', url: setupUrl, contents: Buffer.from('#+OPTIONS: toc:3\n') },
+    { path: 'dist/github.css', url: `${themePrefix}github.css`, contents: Buffer.from('body{}') },
+  ];
+
+  function fakeFetch(bodies: Record<string, { status?: number; body: string; version?: string }>) {
+    return async (url: string) => {
+      const answer = bodies[url];
+      if (!answer) throw new Error('getaddrinfo ENOTFOUND cdn.jsdelivr.net');
+      const headers = answer.version ? { 'x-jsd-version': answer.version } : undefined;
+      return new Response(answer.body, { status: answer.status ?? 200, headers });
+    };
+  }
+
+  test('passes when each file is the release\'s, byte for byte', async () => {
+    const fetch = fakeFetch({ [files[0].url]: { body: '#+OPTIONS: toc:3\n' }, [files[1].url]: { body: 'body{}' } });
+    expect(await servedProblems(files, { fetch })).toEqual([]);
+  });
+
+  test('fails on a file that differs, a failed answer and an unreachable jsDelivr, naming the version that jsDelivr serves', async () => {
+    const fetch = fakeFetch({ [files[0].url]: { body: '#+OPTIONS: toc:2\n', version: '1.0.0' } });
+    expect(await servedProblems(files, { fetch })).toEqual([
+      `${files[0].url} is not github.setup of this release: jsDelivr serves version 1.0.0`,
+      `${files[1].url}: getaddrinfo ENOTFOUND cdn.jsdelivr.net`,
+    ]);
+    const notFound = fakeFetch({ [files[0].url]: { status: 404, body: '' }, [files[1].url]: { body: 'body{}' } });
+    expect(await servedProblems(files, { fetch: notFound })).toEqual([`${files[0].url}: jsDelivr answered HTTP 404`]);
+  });
+});
