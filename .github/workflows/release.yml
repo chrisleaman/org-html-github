@@ -1,0 +1,183 @@
+# The release job (decisions 4 and 11, Routine choices Q12). On each push to
+# main, it reads the commit messages since the last release, and when they
+# cut one, it cuts it in two jobs:
+#
+# - build runs the same checks as ci.yml on this exact commit, and builds
+#   dist/. It runs the packages' own code, so it can only read the repo.
+# - release makes the release-only commit with that dist/ on top of main's
+#   head, pushes its tag vX.Y.Z and nothing else, writes the GitHub release
+#   and purges jsDelivr's @1 URLs. It runs only git, gh and the repo's own
+#   scripts, with no packages installed, so it alone can write.
+#
+# scripts/release.sh holds the git logic. The README's Releases section says
+# how commit messages cut releases.
+
+name: Release
+
+# Pushes to main only. A push to any other branch, a pull request or a tag
+# never starts this workflow, and both jobs check the branch again.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# One run at a time, and none cancelled while it runs, so that two runs never
+# tag at once. GitHub keeps one waiting run: a newer push to main replaces
+# it, and the newer run releases the replaced run's commits too. A run whose
+# commit is no longer main's head releases nothing (release.sh plan says
+# stale), so a rerun of an older run cannot tag behind a newer release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Forks do not release.
+    if: github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      state: ${{ steps.plan.outputs.state }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every commit and tag, to find the last release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Prints state= (release, released, stale or none) and tag= for the
+      # steps below, and says why.
+      - name: Decide whether a release is due
+        id: plan
+        run: bash scripts/release.sh plan origin main | tee -a "$GITHUB_OUTPUT"
+
+      - if: steps.plan.outputs.state == 'release'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - if: steps.plan.outputs.state == 'release'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      # The same just version as ci.yml. Bump both by hand.
+      - if: steps.plan.outputs.state == 'release'
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+
+      - name: Install the packages and prepare the Docker images
+        if: steps.plan.outputs.state == 'release'
+        run: just setup
+
+      # The checks that ci.yml runs, on the commit that is released: the build
+      # with its size budget, the export, and the tests. A release that fails
+      # them is not cut.
+      - name: Build dist/, export the sample pages and run the tests
+        id: test
+        if: steps.plan.outputs.state == 'release'
+        run: just test
+
+      - name: Keep Playwright's report
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-attempt-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 30
+
+      # A rerun of the build job replaces the artifact of the attempt before.
+      - name: Keep dist/ for the release job
+        if: steps.plan.outputs.state == 'release'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  release:
+    needs: build
+    if: needs.build.outputs.state == 'release' || needs.build.outputs.state == 'released'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # To push the tag and write the GitHub release.
+      contents: write
+    outputs:
+      state: ${{ steps.plan.outputs.state }}
+      tag: ${{ steps.plan.outputs.tag }}
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # No credentials are kept in the checkout: only the push step gets the
+      # token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Decides again, from the tags as they are now. On a rerun after the tag
+      # was pushed, it says released, and the steps below finish that release
+      # instead of tagging again.
+      - name: Decide again
+        id: plan
+        run: bash scripts/release.sh plan origin main | tee -a "$GITHUB_OUTPUT"
+
+      - name: Get dist/ from the build job
+        if: steps.plan.outputs.state == 'release'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      # The commit and the tag are made in this checkout, and only the tag is
+      # pushed. The push never forces, so it fails rather than move a tag.
+      - name: Make the release-only commit, and push its tag
+        if: steps.plan.outputs.state == 'release'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          bash scripts/release.sh commit "$TAG"
+          bash scripts/release.sh push "$TAG" "$PUSH_URL"
+
+      # The notes list each commit of the release, by kind.
+      - name: Write the GitHub release
+        if: steps.plan.outputs.state == 'release' || steps.plan.outputs.state == 'released'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The GitHub release $TAG exists already."
+          else
+            bash scripts/release.sh notes "$TAG" > "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+      # scripts/purge.mjs needs Node alone, no packages.
+      - if: steps.plan.outputs.state == 'release' || steps.plan.outputs.state == 'released'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      # A failed or throttled purge fails the job. Re-run the failed job once
+      # the time that it names has passed: the rerun says released, and
+      # purges again without tagging.
+      - name: Purge jsDelivr's cache of the @1 files
+        if: steps.plan.outputs.state == 'release' || steps.plan.outputs.state == 'released'
+        run: node scripts/purge.mjs
+
+      # The live demo (Routine choices, Q29) deploys after the purge, so that
+      # it loads the new release.
