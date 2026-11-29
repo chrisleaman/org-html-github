@@ -189,8 +189,10 @@ features built in parallel do not edit the same lines:
 
 - **CSS:** `src/css/org-<feature>.css`, and `@import "./org-<feature>.css";`
   at the end of `src/css/github.css`. Use the upstream CSS variables for every
-  colour. `tests/colours.spec.ts` fails on a literal colour in any partial, and
-  on a colour variable that the upstream CSS does not define in both modes.
+  colour. A `color-mix()` of upstream variables is fine. `tests/colours.spec.ts`
+  fails on a literal colour in any partial, including one inside a colour
+  function, and on a colour variable that the upstream CSS does not define in
+  both modes.
 - **JS:** `src/js/<feature>.js`, and `import './<feature>.js';` at the end of
   `src/js/github.js`. A module does its work when it is imported. The setup
   file loads the script with `defer`, so the page is parsed by then.

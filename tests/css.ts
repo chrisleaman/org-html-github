@@ -12,6 +12,9 @@ export type Rule = { selectors: string[]; declarations: Declaration[] };
 
 const cssDir = fileURLToPath(new URL('../src/css', import.meta.url));
 
+/** A url(), quoted or not. A data URL can hold any character, braces and colours included. */
+const urlPattern = /url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g;
+
 /** Every Org-layer partial, such as org-page.css. A new partial is picked up with no edit here. */
 export const orgLayerPartials = readdirSync(cssDir)
   .filter((file) => /^org-.+\.css$/.test(file))
@@ -40,9 +43,8 @@ function splitSelectors(list: string): string[] {
 export function readRules(partial: string): Rule[] {
   const css = readFileSync(path.join(cssDir, partial), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    // A data URL can hold any character, braces and colours included, and is
-    // never a colour of the page's own.
-    .replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, 'url()');
+    // The colours in a data URL are never colours of the page's own.
+    .replace(urlPattern, 'url()');
   const rules: Rule[] = [];
   // A block with no braces inside it is a style rule. An @media block holds
   // others, so its own prelude never matches.
@@ -75,8 +77,8 @@ export function colourVariables(value: string): string[] {
  */
 export function colourCandidates(value: string) {
   const rest = value
+    .replace(urlPattern, ' ')
     .replace(/"[^"]*"|'[^']*'/g, ' ')
-    .replace(/url\(\)/g, ' ')
     .replace(/var\(\s*--[\w-]+\s*,?/g, '(');
   return {
     hexes: [...rest.matchAll(/#[0-9a-f]+\b/gi)].map((match) => match[0]),
