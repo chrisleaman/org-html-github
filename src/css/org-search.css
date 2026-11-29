@@ -1,0 +1,68 @@
+/*
+ * The search box (Routine choices, Q13): the toolbar that src/js/search.js
+ * puts above a long table, with a search box and a count of the rows that
+ * show, and the table's rows while a search hides some of them.
+ *
+ * The toolbar is a row of controls above the table, and wraps on a narrow
+ * screen. The search box looks like a GitHub text field: 32px high, with the
+ * border and radius of the upstream table cells and code blocks, and the
+ * upstream focus colour while it has focus. The count is muted, as a caption
+ * is.
+ */
+.markdown-body .table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-size-8);
+  align-items: center;
+  margin-bottom: var(--base-size-8);
+}
+
+.markdown-body .table-search {
+  flex: 0 1 240px;
+  min-width: 0;
+  padding: 5px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--fgColor-default);
+  background-color: var(--bgColor-default);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  appearance: none;
+}
+
+.markdown-body .table-search:focus-visible {
+  border-color: var(--focus-outlineColor);
+  outline: 1px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
+.markdown-body .table-count {
+  font-size: 14px;
+  color: var(--fgColor-muted);
+  white-space: nowrap;
+}
+
+/*
+ * A search hides rows with the hidden attribute. The upstream CSS stripes
+ * every second row, hidden ones included, so the rows that show would lose
+ * their stripes' rhythm. Here only the rows that show count. A browser that
+ * lacks `of S` in :nth-child() keeps the upstream stripes.
+ */
+@supports selector(:nth-child(2n of a)) {
+  .markdown-body table tr:nth-child(2n) {
+    background-color: var(--bgColor-default);
+  }
+
+  .markdown-body table tr:nth-child(2n of :not([hidden])) {
+    background-color: var(--bgColor-muted);
+  }
+}
+
+/*
+ * The heavier rule between row groups (src/css/org-baseline.css) marks where
+ * one group that shows ends and the next begins. A group with no group that
+ * shows before it, after a search hid the groups above it, has none.
+ */
+.markdown-body table tbody:not(tbody:not([hidden]) ~ tbody) {
+  border-top: none;
+}

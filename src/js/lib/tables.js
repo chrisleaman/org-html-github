@@ -11,6 +11,13 @@
 // - add its rows after the header row, never before it, because sortable
 //   reads the header row as tHead.children[0], and the sort indicator's CSS
 //   styles only that row's cells.
+//
+// A feature that adds controls above a table, such as the search box or the
+// Filters button, puts them in the table's toolbar, so that they share one
+// row whichever feature runs first.
+
+/** A table gets the search box and the column filters when it has more body rows than this. */
+const longTable = 10;
 
 /**
  * Whether a table stays plain, so that no table feature changes it: sorting,
@@ -21,4 +28,36 @@
  */
 export function isPlain(table) {
   return !table.tHead?.rows.length || table.classList.contains('plain');
+}
+
+/** Every body row of a table, in every row group. */
+export function bodyRows(table) {
+  return [...table.tBodies].flatMap((body) => [...body.rows]);
+}
+
+/**
+ * Whether a table gets the search box and the column filters: a table that
+ * does not stay plain, with more than 10 body rows, or one marked
+ * `#+ATTR_HTML: :class filterable`.
+ */
+export function isFilterable(table) {
+  return !isPlain(table) && (table.classList.contains('filterable') || bodyRows(table).length > longTable);
+}
+
+const toolbars = new WeakMap();
+
+/**
+ * The toolbar right before a table, <div class="table-tools">, made the first
+ * time a feature asks for it. It sits outside the table, so sortable never
+ * sees it.
+ */
+export function toolbar(table) {
+  let tools = toolbars.get(table);
+  if (!tools) {
+    tools = document.createElement('div');
+    tools.className = 'table-tools';
+    table.before(tools);
+    toolbars.set(table, tools);
+  }
+  return tools;
 }

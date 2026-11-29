@@ -1,0 +1,77 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Searching tables
+#+OPTIONS: toc:nil
+
+Saltmarsh counts the birds at its tide stations. A table with more than 10
+rows gets a search box above it. Type in the box to show only the rows that
+have a cell with what you typed in it, in any mix of capitals and small
+letters. The count beside the box says how many rows show. A group of rows
+between two horizontal rules hides when none of its rows match.
+
+* Birds counted
+
+| Bird              | Family   | Count | Station       |
+|-------------------+----------+-------+---------------|
+| Curlew            | Waders   |    14 | North Spit    |
+| Redshank          | Waders   |    32 | Heron Creek   |
+| Dunlin            | Waders   |   120 | North Spit    |
+| Grey Plover       | Waders   |     6 | Gull Point    |
+|-------------------+----------+-------+---------------|
+| Brent Goose       | Wildfowl |   210 | Saltings Quay |
+| Shelduck          | Wildfowl |    48 | Mudflat End   |
+| Wigeon            | Wildfowl |    95 | Saltings Quay |
+| Teal              | Wildfowl |    60 | Heron Creek   |
+|-------------------+----------+-------+---------------|
+| Little Egret      | Herons   |     3 | North Spit    |
+| Grey Heron        | Herons   |     2 | Heron Creek   |
+| Black-headed Gull | Gulls    |   150 | North Spit    |
+
+* A table with 10 rows
+
+This table has 10 rows, so it has no search box.
+
+| Station        | Coast |
+|----------------+-------|
+| North Spit     | North |
+| Gull Point     | North |
+| Heron Creek    | North |
+| Saltings Quay  | South |
+| Mudflat End    | South |
+| Cormorant Rock | South |
+| Pier Head      | East  |
+| Outer Buoy     | East  |
+| Inner Dock     | East  |
+| Shingle Bank   | West  |
+
+* A short table marked filterable
+
+This table is marked =:class filterable=, so it has a search box although it
+has only three rows.
+
+#+CAPTION: Bird hides along the marsh.
+#+ATTR_HTML: :class filterable
+| Hide          | Station       | Visits |
+|---------------+---------------+--------|
+| East Hide     | North Spit    |     12 |
+| Reed Hide     | Heron Creek   |      7 |
+| Sea Wall Hide | Saltings Quay |      4 |
+
+* A long table marked plain
+
+This table is marked =:class plain=, so it has no search box, and it does not
+sort.
+
+#+ATTR_HTML: :class plain
+| Force | Wind          |
+|-------+---------------|
+|     0 | Calm          |
+|     1 | Light air     |
+|     2 | Light breeze  |
+|     3 | Gentle breeze |
+|     4 | Moderate wind |
+|     5 | Fresh breeze  |
+|     6 | Strong breeze |
+|     7 | Near gale     |
+|     8 | Gale          |
+|     9 | Strong gale   |
+|    10 | Storm         |
