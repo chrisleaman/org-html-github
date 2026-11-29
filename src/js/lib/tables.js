@@ -13,8 +13,9 @@
 //   styles only that row's cells.
 //
 // A feature that adds controls above a table, such as the search box or the
-// Filters button, puts them in the table's toolbar, so that they share one
-// row whichever feature runs first.
+// Filters button, puts them in its own slot in the table's toolbar. The
+// slots keep a fixed order, so the controls show and take focus in the same
+// order whichever feature runs first.
 
 /** A table gets the search box and the column filters when it has more body rows than this. */
 const longTable = 10;
@@ -44,20 +45,31 @@ export function isFilterable(table) {
   return !isPlain(table) && (table.classList.contains('filterable') || bodyRows(table).length > longTable);
 }
 
-const toolbars = new WeakMap();
+/** The slots of a table's toolbar, in the order that they show and take focus (Routine choices, Q22). */
+const toolbarSlots = ['search', 'filters'];
 
 /**
- * The toolbar right before a table, <div class="table-tools">, made the first
- * time a feature asks for it. It sits outside the table, so sortable never
- * sees it.
+ * The slot called `name` in the toolbar right before a table, made the first
+ * time a feature asks for it, with the toolbar, <div class="table-tools">, if
+ * that is new too. The toolbar sits outside the table, so sortable never sees
+ * it. Each slot is a <div data-slot="name"> that takes no box of its own, so
+ * the controls in every slot share the toolbar's one row.
  */
-export function toolbar(table) {
-  let tools = toolbars.get(table);
-  if (!tools) {
+export function toolbarSlot(table, name) {
+  const index = toolbarSlots.indexOf(name);
+  if (index < 0) throw new Error(`A table's toolbar has no slot called ${name}`);
+  let tools = table.previousElementSibling;
+  if (!tools?.classList.contains('table-tools')) {
     tools = document.createElement('div');
     tools.className = 'table-tools';
     table.before(tools);
-    toolbars.set(table, tools);
   }
-  return tools;
+  let slot = [...tools.children].find((child) => child.dataset.slot === name);
+  if (!slot) {
+    slot = document.createElement('div');
+    slot.dataset.slot = name;
+    // Before the first slot that comes later in the list, or last.
+    tools.insertBefore(slot, [...tools.children].find((child) => toolbarSlots.indexOf(child.dataset.slot) > index) ?? null);
+  }
+  return slot;
 }

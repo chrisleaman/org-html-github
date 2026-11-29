@@ -3,6 +3,8 @@
 // on the rows waits for them with expect.poll.
 
 import { type Locator, type Page } from '@playwright/test';
+import * as esbuild from 'esbuild';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from './fixtures';
 
 function tables(page: Page) {
@@ -168,6 +170,62 @@ test('the search box comes before the header cells in the tab order', async ({ p
 
   await page.keyboard.press('Tab');
   await expect(birds.locator('th', { hasText: 'Bird' })).toBeFocused();
+});
+
+/** What src/js/lib/tables.js exports, as the slot-order test uses it. */
+type TablesLib = { toolbarSlot: (table: Element, name: string) => HTMLElement };
+
+/**
+ * Puts src/js/lib/tables.js on the page as window.tablesLib, bundled with
+ * esbuild as the build bundles it, so that a test can call it as a feature
+ * module would. It finds a toolbar by its place before the table, so it
+ * shares the toolbars that the theme's own copy made.
+ */
+async function loadTablesLib(page: Page) {
+  const { outputFiles } = await esbuild.build({
+    stdin: { contents: 'export * from \'./src/js/lib/tables.js\';', resolveDir: fileURLToPath(new URL('..', import.meta.url)) },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'tablesLib',
+  });
+  await page.addScriptTag({ content: outputFiles[0].text });
+}
+
+/** The slots in the toolbar before a table, in their order on the page. */
+function slots(table: Locator) {
+  return before(table).evaluate((tools) => [...tools.children].map((slot) => (slot as HTMLElement).dataset.slot));
+}
+
+test('the search slot comes before the filters slot, whichever a feature asks for first', async ({ page }) => {
+  await loadTablesLib(page);
+  const { birds, stations } = tables(page);
+
+  // The search box made the birds table's search slot when the page loaded.
+  await birds.evaluate((table) => (window as unknown as { tablesLib: TablesLib }).tablesLib.toolbarSlot(table, 'filters'));
+  expect(await slots(birds)).toEqual(['search', 'filters']);
+  await expect(before(birds).locator('[data-slot="search"]').getByRole('searchbox')).toHaveCount(1);
+
+  // A table with no toolbar yet, asked for its filters slot first.
+  const same = await stations.evaluate((table) => {
+    const { toolbarSlot } = (window as unknown as { tablesLib: TablesLib }).tablesLib;
+    const filters = toolbarSlot(table, 'filters');
+    const search = toolbarSlot(table, 'search');
+    return toolbarSlot(table, 'filters') === filters && toolbarSlot(table, 'search') === search;
+  });
+  expect(same, 'a second request returns the same slot').toBe(true);
+  expect(await slots(stations)).toEqual(['search', 'filters']);
+  await expect(page.locator('.table-tools')).toHaveCount(3);
+
+  const error = await stations.evaluate((table) => {
+    try {
+      (window as unknown as { tablesLib: TablesLib }).tablesLib.toolbarSlot(table, 'other');
+      return '';
+    } catch (thrown) {
+      return (thrown as Error).message;
+    }
+  });
+  expect(error).toBe('A table\'s toolbar has no slot called other');
 });
 
 /** The background colour of each row on screen, in each row group that shows. */

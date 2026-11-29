@@ -10,13 +10,13 @@
 // filter together leaves showing. It is a live region, so a screen reader
 // says it as it changes.
 //
-// The box and the count go in the table's toolbar (src/js/lib/tables.js). The
-// box's name starts with the words that it shows, "Search rows", and adds the
-// table's caption, when it has one, so that two search boxes on a page have
-// different names.
+// The box and the count go in the search slot of the table's toolbar
+// (src/js/lib/tables.js). The box's name starts with the words that it shows,
+// "Search rows", and adds the table's caption, when it has one, so that two
+// search boxes on a page have different names.
 
 import { rowCount, setRowFilter } from './lib/rows.js';
-import { isFilterable, toolbar } from './lib/tables.js';
+import { isFilterable, toolbarSlot } from './lib/tables.js';
 
 /** Text as the search compares it: lower case, with runs of spaces as one and none at either end. */
 function normalise(text) {
@@ -53,7 +53,7 @@ function addSearch(table) {
       : null);
   });
 
-  toolbar(table).append(box, count);
+  toolbarSlot(table, 'search').append(box, count);
 }
 
 for (const table of document.querySelectorAll('table')) {
