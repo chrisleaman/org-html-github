@@ -85,10 +85,20 @@ Source blocks look like code blocks on GitHub.
   face, such as `org-keyword` or `org-string`, and the theme gives each class
   a GitHub colour. Every language that Emacs has a mode for gets colours, Org
   and Emacs Lisp included, and so do inline source blocks such as
-  `src_python{len(tides)}`. The theme colours the standard font-lock faces,
-  Org's faces and diff-mode's faces. The faces that only one other mode uses
-  show in the text colour. Emacs splits code into fewer kinds of word than
-  GitHub does, so the colours are close to GitHub's but not the same.
+  `src_python{len(tides)}`. The theme colours these faces:
+
+  - the font-lock faces that Emacs's own major modes use: comments, strings,
+    docstrings, keywords, built-ins, constants, operators, the names of
+    functions, variables and types, preprocessor directives, negation,
+    warnings and the groups of a regular expression;
+  - Org's faces, in an Org block, links included;
+  - diff-mode's faces, in a diff block.
+
+  Other faces show in the text colour. For now these include the faces that
+  only tree-sitter modes use, such as `org-function-call`, `org-number` and
+  `org-property-name`, and the faces that only one other mode uses. Emacs
+  splits code into fewer kinds of word than GitHub does, so the colours are
+  close to GitHub's but not the same.
 
   Without the setting, Org writes the colours of your own Emacs theme into the
   page, where they can clash with the theme. The theme's JS removes those
@@ -96,12 +106,14 @@ Source blocks look like code blocks on GitHub.
 - **Language label and copy button.** Point at a block to see, at its top
   right, the language named after `#+begin_src` and a button that copies the
   code. The copy leaves out line numbers. The button is in the tab order, and
-  both show while it has keyboard focus. On a touch screen they always show. A
-  block that names no language has no label.
+  both show while it has keyboard focus. A screen reader announces whether
+  the copy worked. On a touch screen the label and button always show, above
+  the first line of code. A block that names no language has no label.
 
   The button uses the browser's Clipboard API, which works only on a page
-  opened from a file or served over HTTPS. A page served over plain HTTP has
-  the label but no copy button.
+  opened from a file, served over HTTPS, or served from `localhost`. A page
+  served over plain HTTP from any other address has the label but no copy
+  button.
 
 ### Table of contents
 
@@ -268,11 +280,14 @@ the baselines with the change.
 
 ### Adding a feature
 
-A feature adds its own files and one import line in each entry file, so that
-features built in parallel do not edit the same lines:
+A feature adds its own files, and one import line in an entry file for each
+CSS partial and JS module, so that features built in parallel do not edit the
+same lines:
 
 - **CSS:** `src/css/org-<feature>.css`, and `@import "./org-<feature>.css";`
-  at the end of `src/css/github.css`. Use the upstream CSS variables for every
+  at the end of `src/css/github.css`. A feature with more than one partial,
+  such as code blocks with `org-syntax.css` and `org-code.css`, adds one
+  `@import` line for each. Use the upstream CSS variables for every
   colour. A `color-mix()` of upstream variables is fine. `tests/colours.spec.ts`
   fails on a literal colour in any partial, including one inside a colour
   function, and on a colour variable that the upstream CSS does not define in
