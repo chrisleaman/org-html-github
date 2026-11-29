@@ -12,7 +12,7 @@ are done.
 - [X] Charge the GPS unit
 - [ ] Print the quadrat sheets
 
-* Kit [1/3]
+* Kit [1/4]
 
 - [-] Waders [1/2]
   - [X] Patch the left knee
@@ -32,3 +32,10 @@ A list can mix items with and without a checkbox:
 
    Note the plant cover, the bare mud and any standing water.
 3. [ ] Photograph the transect from both ends.
+
+* Notes
+
+A checkbox in a description list keeps its Org text, because GitHub has
+nothing like it:
+
+- [X] Tide table :: printed for the week of the survey

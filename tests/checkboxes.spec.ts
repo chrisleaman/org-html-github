@@ -15,11 +15,18 @@ type Mark = 'X' | ' ' | '-';
 const org = readFileSync(path.join(root, 'samples', 'checkboxes.org'), 'utf8');
 
 /**
- * Each list item in samples/checkboxes.org that starts with a checkbox, in
- * order: its mark, and the first line of its text after the checkbox.
+ * Each item in samples/checkboxes.org that starts with a checkbox, in order:
+ * its mark, the first line of its text after the checkbox, and whether it is
+ * in a description list (`- [X] term :: text`).
  */
-const orgItems = [...org.matchAll(/^[ \t]*(?:-|\+|\d+[.)])[ \t]+\[([ X-])\][ \t]+(.*?)\r?$/gm)]
-  .map(([, mark, text]) => ({ mark: mark as Mark, text }));
+const allOrgItems = [...org.matchAll(/^[ \t]*(?:-|\+|\d+[.)])[ \t]+\[([ X-])\][ \t]+(.*?)\r?$/gm)]
+  .map(([, mark, text]) => ({ mark: mark as Mark, text, description: /\s::(\s|$)/.test(text) }));
+
+/** The items in plain and numbered lists, which become task-list items. */
+const orgItems = allOrgItems.filter(({ description }) => !description).map(({ mark, text }) => ({ mark, text }));
+
+/** The items in description lists, which GitHub has nothing like, so they keep their Org text. */
+const descriptionItems = allOrgItems.filter(({ description }) => description);
 
 /** The class that ox-html gives a list item for each mark. */
 const classOf: Record<Mark, string> = { 'X': 'on', ' ': 'off', '-': 'trans' };
@@ -36,6 +43,7 @@ test('the sample page holds every mark, a nested list and statistics cookies', (
   expect(org, 'a nested checkbox list').toMatch(/^[ \t]+- \[[ X-]\]/m);
   expect(org, 'a heading with a statistics cookie').toMatch(/^\*+ .*\[\d+\/\d+\]\s*$/m);
   expect(org, 'an item with a statistics cookie').toMatch(/^[ \t]*- \[[ X-]\] .*\[\d+\/\d+\]\s*$/m);
+  expect(descriptionItems, 'a checkbox in a description list').not.toHaveLength(0);
 });
 
 test.describe('with JS', () => {
@@ -99,7 +107,7 @@ test.describe('with JS', () => {
   });
 
   test('each list that holds a checkbox item is a task list, and no other list is', async ({ page }) => {
-    const lists = await page.locator('#content :is(ul, ol)').evaluateAll((elements) => elements.map((list) => ({
+    const lists = await page.locator('#content :is(ul, ol, dl)').evaluateAll((elements) => elements.map((list) => ({
       hasTask: list.querySelector(':scope > li.task-list-item') !== null,
       isTaskList: list.classList.contains('contains-task-list'),
     })));
@@ -135,6 +143,13 @@ test.describe('with JS', () => {
 
   test('a mark written as code in a paragraph stays as code', async ({ page }) => {
     await expect(page.locator('p', { hasText: 'In Org, a list item starts with' }).locator('code')).toHaveText(['[X]', '[ ]', '[-]']);
+  });
+
+  test('a checkbox in a description list keeps its Org text, because GitHub has nothing like it', async ({ page }) => {
+    const terms = page.locator('#content dt');
+    await expect(terms.locator(':scope > code:first-child')).toHaveText(descriptionItems.map(({ mark }) => `[${mark}]`));
+    await expect(page.locator('#content dl input')).toHaveCount(0);
+    await expect(page.locator('#content dl.contains-task-list, #content dt.task-list-item')).toHaveCount(0);
   });
 });
 
