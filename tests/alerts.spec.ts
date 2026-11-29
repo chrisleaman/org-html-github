@@ -59,7 +59,10 @@ function pageBox(element: Locator) {
   });
 }
 
-/** The bar, title and icon of an Org alert, read from its box and its ::before and ::after boxes. */
+/**
+ * The bar, title and icon of an Org alert, read from its box and its ::before
+ * and ::after boxes, and the icon's box within the alert's box.
+ */
 function describeOrgAlert(block: Locator) {
   return block.evaluate((element) => {
     const box = getComputedStyle(element);
@@ -71,6 +74,12 @@ function describeOrgAlert(block: Locator) {
       titleColour: title.color,
       iconColour: icon.backgroundColor,
       icon: icon.maskImage,
+      iconBox: {
+        x: parseFloat(box.borderLeftWidth) + parseFloat(icon.left),
+        y: parseFloat(box.borderTopWidth) + parseFloat(icon.top),
+        width: parseFloat(icon.width),
+        height: parseFloat(icon.height),
+      },
     };
   });
 }
@@ -110,31 +119,42 @@ async function swapInGitHubAlert(page: Page, block: Locator, { type, title, octi
   return page.locator(`#${id}`);
 }
 
+/** A box within a screenshot, in pixels from its top left corner. */
+type Box = { x: number; y: number; width: number; height: number };
+
 /**
  * Counts the pixels of two screenshots of the same size that differ by more
- * than `tolerance` in any channel. An Octicon drawn through a CSS mask and
- * the same path drawn as inline SVG differ at a few edge pixels, by up to 18
- * in 255, by where the icon falls between pixels. Anything that moves by a
- * pixel, and text smoothed another way, differ by far more. The test page
- * runs without JS, so a blank page of its own decodes the images.
+ * than 8 in 255 in any channel, or by more than 24 inside the icon's box. An
+ * Octicon drawn through a CSS mask and the same path drawn as inline SVG
+ * differ at a few edge pixels, by up to 18, by where the icon falls between
+ * pixels. Anything that moves by a pixel, a background of another colour, and
+ * text smoothed another way, differ by more. The test page runs without JS,
+ * so a blank page of its own decodes the images.
  */
-async function differingPixels(browser: Browser, a: Buffer, b: Buffer, tolerance = 24) {
+async function differingPixels(browser: Browser, a: Buffer, b: Buffer, iconBox: Box) {
   const page = await browser.newPage();
   try {
-    return await page.evaluate(async ({ images, tolerance }) => {
+    return await page.evaluate(async ({ images, iconBox }) => {
       const [first, second] = await Promise.all(images.map(async (base64) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
         const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
         context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, image.width, image.height).data;
+        return context.getImageData(0, 0, image.width, image.height);
       }));
+      // The icon's box, a pixel wider on each side, because it can start part way into a pixel.
+      const [left, top] = [Math.floor(iconBox.x) - 1, Math.floor(iconBox.y) - 1];
+      const [right, bottom] = [Math.ceil(iconBox.x + iconBox.width), Math.ceil(iconBox.y + iconBox.height)];
       let differing = 0;
-      for (let pixel = 0; pixel < first.length; pixel += 4) {
-        const channels = [0, 1, 2, 3].map((channel) => Math.abs(first[pixel + channel] - second[pixel + channel]));
-        if (Math.max(...channels) > tolerance) differing += 1;
+      for (let y = 0; y < first.height; y++) {
+        for (let x = 0; x < first.width; x++) {
+          const pixel = (y * first.width + x) * 4;
+          const channels = [0, 1, 2, 3].map((channel) => Math.abs(first.data[pixel + channel] - second.data[pixel + channel]));
+          const tolerance = x >= left && x <= right && y >= top && y <= bottom ? 24 : 8;
+          if (Math.max(...channels) > tolerance) differing += 1;
+        }
       }
       return differing;
-    }, { images: [a.toString('base64'), b.toString('base64')], tolerance });
+    }, { images: [a.toString('base64'), b.toString('base64')], iconBox });
   } finally {
     await page.close();
   }
@@ -170,10 +190,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
           // The whole alert, pixel for pixel: the icon's shape and place, the
           // title's font and spacing, and the content's margins.
           const githubPixels = await page.screenshot({ fullPage: true, clip: box });
-          expect(await differingPixels(browser, orgPixels, githubPixels), 'pixels that differ from the GitHub alert').toBe(0);
+          expect(await differingPixels(browser, orgPixels, githubPixels, org.iconBox), 'pixels that differ from the GitHub alert').toBe(0);
         }
       });
     }
+
+    test('each alert has the page\'s own background, opaque', async ({ page, openSample }) => {
+      await openSample('alerts');
+      const { pageBackground, alerts } = await page.locator('#content').evaluate((content) => ({
+        pageBackground: getComputedStyle(content).backgroundColor,
+        alerts: [...content.querySelectorAll('div:is(.note, .tip, .important, .warning, .caution, .CAUTION)')]
+          .map((alert) => getComputedStyle(alert).backgroundColor),
+      }));
+      // Opaque, so that Chromium keeps the alert's text sharp on the layer it gives a positioned alert.
+      expect(pageBackground, 'the page background is opaque').toMatch(/^rgb\(/);
+      expect(alerts.length).toBeGreaterThan(0);
+      expect(alerts).toEqual(Array(alerts.length).fill(pageBackground));
+    });
   });
 }
 
