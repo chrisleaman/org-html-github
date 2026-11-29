@@ -1,10 +1,11 @@
 // Every Org-layer colour comes from an upstream CSS variable, so the page
 // follows the reader's light or dark setting (Routine choices, Q6). These
 // tests read every partial in src/css/, so a new partial is checked with no
-// edit here.
+// edit here. The browser parses each partial (tests/css.ts), so every
+// declaration it would apply is checked, wherever it sits.
 
 import type { Page } from '@playwright/test';
-import { colourCandidates, colourVariables, orgLayerPartials, readRules } from './css';
+import { colourCandidates, colourVariables, describeRule, orgLayerPartials, parseRules, readPartial } from './css';
 import { expect, test } from './fixtures';
 
 /**
@@ -35,52 +36,78 @@ async function literalColours(page: Page, value: string): Promise<string[]> {
   return [...hexes, ...functions.filter((name) => colourFunctions.includes(name)), ...named];
 }
 
-test('the check passes upstream variables and catches literal colours', async ({ page }) => {
-  const clean = [
-    'var(--fgColor-muted)',
-    '1px solid var(--borderColor-default)',
-    'color-mix(in srgb, var(--bgColor-accent-muted) 40%, transparent)',
-    'color-mix(in oklab, var(--fgColor-accent), var(--bgColor-default) 20%)',
-    'currentColor',
-    'transparent',
-    'url("data:image/svg+xml,<svg fill=\'#000\' stroke=\'red\'/>")',
-  ];
-  for (const value of clean) expect(await literalColours(page, value), value).toEqual([]);
+/** Every literal colour in a stylesheet, with the rule and declaration that hold it. */
+async function findLiterals(page: Page, css: string) {
+  const found: { where: string; message: string }[] = [];
+  for (const rule of await parseRules(page, css)) {
+    for (const { property, value } of rule.declarations) {
+      for (const literal of await literalColours(page, value)) {
+        const where = describeRule(rule);
+        found.push({ where, message: `${where} { ${property}: ${value} } uses ${literal}` });
+      }
+    }
+  }
+  return found;
+}
 
-  const literal: [string, string[]][] = [
-    ['#0969da', ['#0969da']],
-    ['1px solid red', ['red']],
-    ['rgb(0 0 0 / 50%)', ['rgb']],
-    ['GrayText', ['graytext']],
-    ['var(--fgColor-muted, #59636e)', ['#59636e']],
-    ['color-mix(in srgb, red 15%, var(--bgColor-default))', ['red']],
-    ['color-mix(in srgb, #0969da 15%, transparent)', ['#0969da']],
-    ['color-mix(in srgb, rgb(9 105 218) 15%, transparent)', ['rgb']],
+test('the check passes upstream variables and catches literal colours wherever they sit', async ({ page }) => {
+  const clean = [
+    '.a { color: var(--fgColor-muted); }',
+    '.a { border-bottom: 1px solid var(--borderColor-default); }',
+    '.a { background: color-mix(in srgb, var(--bgColor-accent-muted) 40%, transparent); }',
+    '.a { background: color-mix(in oklab, var(--fgColor-accent), var(--bgColor-default) 20%); }',
+    '.a { color: currentColor; background: transparent; border-color: inherit; }',
+    '.a { mask-image: url("data:image/svg+xml,<svg fill=\'#000\' stroke=\'red\'/>"); }',
+    '.a { color: var(--fgColor-muted); & .b { color: var(--fgColor-default); } @media (width > 0) { color: var(--fgColor-accent); } }',
+    '@property --gap { syntax: "<length>"; inherits: false; initial-value: 4px; }',
   ];
-  for (const [value, found] of literal) expect(await literalColours(page, value), value).toEqual(found);
+  for (const css of clean) expect((await findLiterals(page, css)).map(({ message }) => message), css).toEqual([]);
+
+  // Each stylesheet holds one literal colour, and the check names where it sits.
+  const literal: [string, string][] = [
+    ['.a { color: #0969da; }', '.a'],
+    ['.a { border: 1px solid red; }', '.a'],
+    ['.a { background: rgb(0 0 0 / 50%); }', '.a'],
+    ['.a { color: GrayText; }', '.a'],
+    ['.a { color: var(--fgColor-muted, #59636e); }', '.a'],
+    ['.a { color: color-mix(in srgb, red 15%, var(--bgColor-default)); }', '.a'],
+    ['.a { color: color-mix(in srgb, #0969da 15%, transparent); }', '.a'],
+    ['.a { --tint: #0969da; color: var(--tint); }', '.a'],
+    ['@media (max-width: 767px) { .a { outline-color: CanvasText; } }', '.a'],
+    // An at-rule that defines a colour, and the at-rules that hold colours of their own.
+    ['@property --sneak { syntax: "<color>"; inherits: false; initial-value: #ff0000; } .a { color: var(--sneak); }', '@property --sneak'],
+    ['@font-palette-values --palette { font-family: Bungee; override-colors: 0 red; }', '@font-palette-values --palette'],
+    ['@page { background: red; }', '@page'],
+    // Nesting: a rule's own declarations before a nested rule, after one, in
+    // an @media inside the rule, and in the nested rule itself.
+    ['.b { color: red; & .c { color: var(--fgColor-muted); } }', '.b'],
+    ['.d { & .e { color: var(--fgColor-muted); } outline-color: #00ff00; }', '.d'],
+    ['.f { @media (min-width: 1px) { color: blue; } }', '.f'],
+    ['.g { .h { border-color: green; } }', ':is(.g) .h'],
+  ];
+  for (const [css, where] of literal) {
+    expect((await findLiterals(page, css)).map((found) => found.where), css).toEqual([where]);
+  }
 });
 
 for (const partial of orgLayerPartials) {
   test(`${partial} has no literal colours`, async ({ page }) => {
-    const literals: string[] = [];
-    for (const { selectors, declarations } of readRules(partial)) {
-      for (const { property, value } of declarations) {
-        for (const literal of await literalColours(page, value)) {
-          literals.push(`${selectors.join(', ')} { ${property}: ${value} } uses ${literal}`);
-        }
-      }
-    }
-    expect(literals, 'every colour is an upstream CSS variable').toEqual([]);
+    const css = readPartial(partial);
+    // The browser drops @import from a stylesheet that it parses on its own,
+    // so an imported file would go unchecked. src/css/github.css lists the partials.
+    expect(css, 'a partial imports nothing').not.toMatch(/@import/i);
+    const found = await findLiterals(page, css);
+    expect(found.map(({ message }) => message), 'every colour is an upstream CSS variable').toEqual([]);
   });
 }
 
 test('every upstream colour variable that the Org layer uses is defined in light and dark mode', async ({ page, openSample }) => {
+  await openSample('readme');
+  const rules = (await Promise.all(orgLayerPartials.map((partial) => parseRules(page, readPartial(partial))))).flat();
   const variables = [...new Set(
-    orgLayerPartials.flatMap((partial) => readRules(partial)
-      .flatMap(({ declarations }) => declarations.flatMap(({ value }) => colourVariables(value)))),
+    rules.flatMap(({ declarations }) => declarations.flatMap(({ value }) => colourVariables(value))),
   )].sort();
   expect(variables.length).toBeGreaterThan(0);
-  await openSample('readme');
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     const undefinedVariables = await page.locator('.markdown-body').evaluate(

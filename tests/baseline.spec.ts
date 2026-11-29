@@ -5,7 +5,7 @@
 // screenshots (Risks: silent upstream renames).
 
 import type { Locator, Page } from '@playwright/test';
-import { colourVariables, readRules } from './css';
+import { colourVariables, parseRules, readPartial } from './css';
 import { expect, test } from './fixtures';
 
 test.beforeEach(async ({ page, openSample }) => {
@@ -39,16 +39,17 @@ async function box(locator: Locator) {
 }
 
 test('every colour that org-baseline.css sets is on the page, so the screenshots show it', async ({ page }) => {
-  const coloured = readRules('org-baseline.css')
-    .filter(({ declarations }) => declarations.some(({ value }) => colourVariables(value).length > 0))
-    .flatMap(({ selectors }) => selectors);
+  const coloured = (await parseRules(page, readPartial('org-baseline.css')))
+    .filter(({ declarations }) => declarations.some(({ value }) => colourVariables(value).length > 0));
   expect(coloured.length).toBeGreaterThan(0);
+  // A colour in an at-rule, such as @page, applies to no element on screen.
+  const inAtRules = coloured.flatMap(({ atRule }) => (atRule ? [atRule] : []));
   const missing = await page.evaluate((selectors) => selectors.filter((selector) => {
     // querySelectorAll cannot take a pseudo-element, so look for its element.
     const elements = [...document.querySelectorAll(selector.replace(/::[\w-]+/g, ''))];
     return !elements.some((element) => element.checkVisibility() && element.getClientRects().length > 0);
-  }), coloured);
-  expect(missing, 'selectors with a colour that no visible element on the page matches').toEqual([]);
+  }), coloured.flatMap(({ selectors }) => selectors));
+  expect([...inAtRules, ...missing], 'colours that no visible element on the page shows').toEqual([]);
 });
 
 test.describe('title and subtitle', () => {
