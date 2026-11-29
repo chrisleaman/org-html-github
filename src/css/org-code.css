@@ -13,8 +13,16 @@
  * toolbar passes the pointer through to the code under it, except on the
  * button, so that the code can still be selected.
  */
+/*
+ * The frame has the page's own background, so it looks the same, but is
+ * opaque. Beside the sticky sidebar ToC, Chromium paints the positioned frame
+ * on a layer of its own, and on a layer that is not opaque it draws text
+ * without subpixel antialiasing, so the code would look softer than the text
+ * around it.
+ */
 .markdown-body .code-frame {
   position: relative;
+  background-color: var(--bgColor-default);
 }
 
 .markdown-body .code-toolbar {
