@@ -11,18 +11,31 @@
 # - purge purges jsDelivr's @1 URLs. It needs the network, not the token, so
 #   it can only read the repo.
 #
+# Then it deploys the live demo (Routine choices, Q29) in two jobs:
+#
+# - demo exports the release's sample pages with the URL form of the setup
+#   file, so that they load the theme from jsDelivr, as users' pages do. It
+#   can only read the repo.
+# - deploy deploys them to GitHub Pages. It alone can.
+#
+# A run by hand builds and deploys the demo of the last release, and skips
+# the three release jobs, so it never tags, releases or purges.
+#
 # scripts/release.sh holds the git logic. The README's Releases section says
-# how commit messages cut releases.
+# how commit messages cut releases, and its Live demo section how the demo is
+# deployed.
 
 name: Release
 
-# Pushes to main only. A push to any other branch, a pull request or a tag
-# never starts this workflow, and each job checks the repo and the branch
-# again.
+# Pushes to main, and runs by hand. A push to any other branch, a pull request
+# or a tag never starts this workflow. A run by hand can start on any branch,
+# so each job checks the repo and the branch again, and the three release jobs
+# check that a push started the run.
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,7 +44,9 @@ permissions:
 # tag at once. GitHub keeps one waiting run: a newer push to main replaces
 # it, and the newer run releases the replaced run's commits too. A run whose
 # commit is no longer main's head releases nothing (release.sh plan says
-# stale), so a rerun of an older run cannot tag behind a newer release.
+# stale), so a rerun of an older run cannot tag behind a newer release. A run
+# by hand joins the same queue, so it never deploys the demo while a release
+# is being cut.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -45,8 +60,10 @@ defaults:
 
 jobs:
   build:
-    # Forks do not release.
-    if: github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main'
+    # Forks do not release, and nor does a run by hand.
+    if: >-
+      github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -123,6 +140,7 @@ jobs:
     needs: build
     if: >-
       github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
       (needs.build.outputs.state == 'release' || needs.build.outputs.state == 'released')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -195,6 +213,7 @@ jobs:
     needs: release
     if: >-
       github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
       (needs.release.outputs.state == 'release' || needs.release.outputs.state == 'released')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -210,12 +229,86 @@ jobs:
           node-version: 26
 
       # A failed or throttled purge fails the job and the run. Re-run the
-      # failed job once the time that its error names has passed: the rerun
-      # purges again, and tags nothing.
+      # failed jobs once the time that its error names has passed: the rerun
+      # purges again, tags nothing, and then deploys the demo.
       - name: Purge jsDelivr's cache of the @1 files
         run: node scripts/purge.mjs
 
-  # The live demo (Routine choices, Q29) is a job with needs: [release, purge],
-  # so that it runs after the purge and loads the new release. A job reads
-  # only the outputs of the jobs that its needs lists, and
-  # needs.release.outputs.tag names the release.
+  # Runs after the purge, so that jsDelivr serves the new release at @1, and
+  # scripts/demo.mjs checks that it does before it exports anything. A job
+  # reads only the outputs of the jobs that its needs lists, so needs lists
+  # release, for the tag, as well as purge.
+  demo:
+    needs: [release, purge]
+    # !cancelled() lets a run by hand start this job although the jobs that
+    # it needs were skipped. On a push, the job runs only after a purge that
+    # passed, which runs only after a release.
+    if: >-
+      !cancelled() && github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && needs.purge.result == 'success') ||
+      github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      # An artifact name of its own for each attempt, so that a re-run of
+      # this job does not clash with the artifact of the attempt before, and
+      # a re-run of the deploy job alone deploys the one that this job made.
+      artifact: github-pages-attempt-${{ github.run_attempt }}
+    steps:
+      # Every commit and tag, to find the last release and read its files.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # scripts/demo.mjs needs Node alone, no packages. The export runs in
+      # Docker, in the pinned Emacs image.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      # On a push, the release that the release job cut or finished. In a run
+      # by hand, the last release, the one that @1 serves. The script reads
+      # the sample pages from the tag, not from main.
+      - name: Export the release's sample pages against jsDelivr's @1 files
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASED: ${{ needs.release.outputs.tag }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            tag=$RELEASED
+          else
+            tag=$(bash scripts/release.sh last)
+          fi
+          if [ -z "$tag" ]; then
+            echo '::error title=Live demo::There is no release to build the demo of'
+            exit 1
+          fi
+          node scripts/demo.mjs --release "$tag"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: github-pages-attempt-${{ github.run_attempt }}
+          path: out/demo/
+
+  deploy:
+    needs: demo
+    if: >-
+      !cancelled() && github.repository == 'chrisleaman/org-html-github' && github.ref == 'refs/heads/main' &&
+      needs.demo.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      # To deploy to GitHub Pages, and to prove to Pages which run deploys.
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # No checkout: the job deploys the artifact that the demo job made.
+      - name: Deploy the demo to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.demo.outputs.artifact }}
