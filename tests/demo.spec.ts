@@ -3,11 +3,15 @@
 // demo is made of, and need no browser.
 
 import { expect, test } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { demoPage, demoProblems, indexPage, pageTitle, pages, servedProblems, waitUntilServed } from '../scripts/demo.mjs';
+import { parse } from 'yaml';
+import {
+  demoPage, demoProblems, indexPage, pageTitle, pages, served, servedProblems, waitUntilServed,
+} from '../scripts/demo.mjs';
 import { setupFileUrl } from '../scripts/lib/theme.mjs';
 import { sampleNames, themePrefix } from './fixtures';
 
@@ -178,32 +182,83 @@ test.describe('the check that jsDelivr serves the release', () => {
     };
   }
 
-  test('by default, waits about ten minutes for a jsDelivr that lags, checking once a minute', async () => {
-    const waits: number[] = [];
+  /** A clock that only the waits and the fetches move, and a wait that records each wait. */
+  function fakeTime() {
+    const clock = { time: 0, waits: [] as number[] };
+    return {
+      clock,
+      now: () => clock.time,
+      sleep: async (ms: number) => { clock.waits.push(ms); clock.time += ms; },
+    };
+  }
+
+  test('waits for a jsDelivr that lags, checking once a minute, and says so each time', async () => {
+    const { clock, now, sleep } = fakeTime();
     const lines: string[] = [];
-    const problems = await waitUntilServed(files, {
-      fetch: laggingFetch(2), sleep: async (ms: number) => { waits.push(ms); }, log: (line: string) => lines.push(line),
-    });
+    const problems = await waitUntilServed(files, { fetch: laggingFetch(2), now, sleep, log: (line: string) => lines.push(line) });
     expect(problems).toEqual([]);
-    expect(waits).toEqual([60_000, 60_000]);
+    expect(clock.waits).toEqual([60_000, 60_000]);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain('check 1 of 11');
     expect(lines[0]).toContain('jsDelivr serves version 1.0.0');
-    expect(lines[0]).toContain('Checking again in 60 seconds');
+    expect(lines[0]).toContain('Checking again in 1 minute, for up to 10 minutes in all');
+    expect(lines[1]).toContain('after 1 minute');
   });
 
-  test('gives up after its last check, with the problems of that check', async () => {
-    const waits: number[] = [];
-    const problems = await waitUntilServed(files, {
-      fetch: laggingFetch(99), tries: 3, interval: 5, sleep: async (ms: number) => { waits.push(ms); },
-    });
-    expect(waits).toEqual([5, 5]);
+  test('gives up after ten minutes, with the problems of its last check', async () => {
+    const { clock, now, sleep } = fakeTime();
+    const problems = await waitUntilServed(files, { fetch: laggingFetch(99), now, sleep });
+    expect(clock.time).toBe(10 * 60_000);
     expect(problems).toEqual(files.map((file) => `${file.url} is not ${file.path} of this release: jsDelivr serves version 1.0.0`));
   });
 
+  test('gives up by its deadline when jsDelivr hangs, each fetch ending at its own timeout', async () => {
+    const { clock, now, sleep } = fakeTime();
+    const timeouts: number[] = [];
+    // Each fetch hangs until its timeout, which moves the clock that far.
+    const hangingFetch = async () => {
+      clock.time += served.timeout;
+      timeouts.push(served.timeout);
+      throw new Error('The operation was aborted due to timeout');
+    };
+    const problems = await waitUntilServed(files, { fetch: hangingFetch, now, sleep });
+    expect(problems).toEqual(files.map((file) => `${file.url}: The operation was aborted due to timeout`));
+    expect(clock.time).toBeLessThanOrEqual(served.deadline + files.length * served.timeout);
+  });
+
+  test('fails well inside the demo job\'s timeout, even when every fetch hangs', () => {
+    const workflow = parse(readFileSync(path.join(root, '.github', 'workflows', 'release.yml'), 'utf8'));
+    const jobTimeout = workflow.jobs.demo['timeout-minutes'] * 60_000;
+    expect(served.timeout).toBeLessThanOrEqual(15_000);
+    // The three files of a release, checked one after another, after the deadline.
+    expect(served.deadline + 3 * served.timeout).toBeLessThanOrEqual(jobTimeout / 2);
+  });
+
   test('does not wait when jsDelivr serves the release at once', async () => {
-    const waits: number[] = [];
-    expect(await waitUntilServed(files, { fetch: laggingFetch(0), sleep: async (ms: number) => { waits.push(ms); } })).toEqual([]);
-    expect(waits).toEqual([]);
+    const { clock, now, sleep } = fakeTime();
+    expect(await waitUntilServed(files, { fetch: laggingFetch(0), now, sleep })).toEqual([]);
+    expect(clock.waits).toEqual([]);
+  });
+});
+
+test.describe('just demo', () => {
+  function dryRun(...args: string[]) {
+    const result = spawnSync('just', ['--dry-run', 'demo', ...args], { cwd: root, encoding: 'utf8' });
+    if (result.error) throw result.error;
+    return result;
+  }
+
+  test('builds from the checkout with no tag, and from a release with a release tag', () => {
+    expect(dryRun().stderr.trim()).toBe('node scripts/demo.mjs');
+    expect(dryRun('v1.0.0').stderr.trim()).toBe('node scripts/demo.mjs --release v1.0.0');
+  });
+
+  test('refuses anything else before a shell sees it', () => {
+    for (const tag of ['v1.0', 'main', 'v1.0.0\'; echo hacked; \'', 'v1.0.0 --other']) {
+      const result = dryRun(tag);
+      expect(result.status, tag).not.toBe(0);
+      expect(result.stderr, tag).toContain('is not a release tag, such as v1.0.0');
+      // A dry run prints each command that it would run at the start of a line.
+      expect(`${result.stdout}${result.stderr}`, tag).not.toMatch(/^node /m);
+    }
   });
 });
