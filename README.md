@@ -219,6 +219,9 @@ same recipes as your machine, on Linux:
 Because the images are the same, baselines that you make with
 `just test-update-screenshots` pass in CI unchanged.
 
+A pull request from a branch of this repo runs CI twice, once for the push and
+once for the pull request. That is expected.
+
 When a test fails, the run keeps Playwright's HTML report as an artifact,
 `playwright-report-attempt-<n>`, for 30 days. It holds the expected, actual
 and diff images of each failed screenshot, and a trace of each failed test.
