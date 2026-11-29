@@ -161,7 +161,8 @@ Tab moves to a header cell and Enter or Space sorts. An arrow beside the
 header text shows which column is sorted, and in which direction.
 
 - **Numbers** sort as numbers, so 9 comes before 10. Negative numbers and
-  decimals sort correctly too.
+  decimals sort correctly too. A number with a unit (`2.1 m`) or a thousands
+  separator (`1,200`) sorts as text.
 - **Row groups**, the rows between two horizontal rules, each sort on their
   own, so the groups stay as you wrote them.
 - **Org timestamps** sort by date and time, active (`<2026-03-11 Wed>`) and
