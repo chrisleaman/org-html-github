@@ -1,0 +1,25 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Labels
+#+TODO: TODO NEXT | DONE CANCELLED
+#+OPTIONS: pri:t p:t
+
+TODO keywords, priorities and tags look like GitHub's rounded labels, and
+timestamps are muted. The footbridge on this page is invented, and so is the
+team that looks after it.
+
+* TODO [#A] Replace the handrail on the north span :safety:steel:
+DEADLINE: <2026-04-03 Fri> SCHEDULED: <2026-03-23 Mon>
+
+The order went in on [2026-03-02 Mon], and the steel arrives on
+<2026-03-20 Fri 09:00>.
+
+* NEXT [#B] Repaint the deck markings :paint:
+
+The paint needs two dry days in a row, from <2026-03-25 Wed>--<2026-03-26 Thu>.
+
+* DONE Clear the drains before the wet season :drainage:
+CLOSED: [2026-02-27 Fri 16:30]
+
+* CANCELLED [#C] Move the bench to the east landing
+
+The landing is too narrow for the bench and a pram to pass.

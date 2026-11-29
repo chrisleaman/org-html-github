@@ -1,0 +1,50 @@
+/*
+ * Labels: TODO keywords, priorities and tags look like GitHub's rounded
+ * labels, and timestamps are muted, in CSS only (Routine choices, Q3).
+ *
+ * Each label has the shape of GitHub's Label component: 12px medium text on
+ * an 18px line, 7px of padding either side, and a 1px border with fully round
+ * ends. The upstream CSS has no tinted backgrounds for most colours, so a
+ * label takes the outlined form, with its text and border in one colour pair.
+ * A TODO keyword is green, as GitHub marks an open issue, and a done keyword
+ * is purple, as it marks a completed one. ox-html gives a custom keyword the
+ * todo or done class by the side of the | it sits on in #+TODO.
+ */
+.markdown-body :is(span.todo, span.done, span.priority, span.tag > span) {
+  display: inline-block;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: var(--base-text-weight-medium, 500);
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: middle;
+  /* Longhands, so that the colour rules below, which weigh less than this :is() list, keep their border colour. */
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 2em;
+}
+
+.markdown-body span.todo {
+  color: var(--fgColor-success);
+  border-color: var(--borderColor-success-emphasis);
+}
+
+.markdown-body span.done {
+  color: var(--fgColor-done);
+  border-color: var(--borderColor-done-emphasis);
+}
+
+.markdown-body span.priority {
+  color: var(--fgColor-attention);
+  border-color: var(--borderColor-attention-emphasis);
+}
+
+.markdown-body span.tag > span {
+  color: var(--fgColor-accent);
+  border-color: var(--borderColor-accent-emphasis);
+}
+
+/* Timestamps, in the text and in planning lines such as DEADLINE. */
+.markdown-body .timestamp {
+  color: var(--fgColor-muted);
+}
