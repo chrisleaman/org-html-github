@@ -413,7 +413,7 @@ faded, which follows the same setting.
 | `just watch` | Rebuilds `dist/` on every change under `src/`. |
 | `just export` | Exports each sample page, `samples/*.org`, to `out/samples/*.html` with `emacs --batch -Q`. |
 | `just local-pages` | Builds, exports, and copies each sample page to `out/local/`, with the theme's `github.css` and `github.js` beside it, so that it opens from disk in any browser with the theme you just built. See [Checking Firefox and Safari](#checking-firefox-and-safari). |
-| `just demo` | Builds the [live demo](#live-demo) in `out/demo/` from the sample pages in your checkout. The pages load the released theme from jsDelivr, not the theme you built, so the export needs the network. Open `out/demo/index.html`. |
+| `just demo` | Builds the [live demo](#live-demo) in `out/demo/` from the sample pages in your checkout, or with a tag, such as `just demo v1.0.0`, from that release's sample pages. The pages load the released theme from jsDelivr, not the theme you built, so the export needs the network. Open `out/demo/index.html`. |
 | `just test` | Builds, exports, and runs every test. |
 | `just test-update-screenshots` | Builds, exports, and rewrites each screenshot baseline that no longer matches. |
 
@@ -679,38 +679,49 @@ sample pages name the setup file by relative path.
    applied the setup file, and that every file that a page loads is in the
    folder.
 
-`just demo` builds the demo from the sample pages in your checkout. The
-release workflow builds and deploys it in two jobs, after the purge:
+`just demo` builds the demo from the sample pages in your checkout.
+`just demo <tag>`, such as `just demo v1.0.0`, builds the demo of that
+release, exactly as the release workflow does. Run `git fetch --tags` first.
+
+The release workflow builds and deploys the demo in two jobs, after the
+purge:
 
 - **demo** finds the newest release on `main` with
-  `scripts/release.sh last origin/main`. That is the release that the run cut,
-  because runs on `main` go one at a time. A re-run of an older run deploys
-  the newest release too, not its own. Then it runs
-  `node scripts/demo.mjs --release <tag>`, which reads the sample pages from
-  the release's tag, not from your checkout. First it checks
-  that jsDelivr serves that tag's `github.setup`, `dist/github.css` and
-  `dist/github.js` at `@1`, byte for byte. If jsDelivr still serves the
-  release before, the job fails and nothing is deployed. Wait a few minutes,
-  then run the workflow by hand, as below.
-- **deploy** deploys `out/demo/` to GitHub Pages. It is the only job that
-  can. If it fails alone, re-run the failed jobs within a week, while the
-  demo job's artifact is kept. After that, run the workflow by hand.
+  `scripts/release.sh last origin/main`. After a push, that is the release
+  that the run cut, because push runs go one at a time. A re-run of an older
+  run builds the newest release too, not its own. Then it runs
+  `just demo <tag>`, which reads the sample pages from the release's tag, not
+  from `main`. First it checks that jsDelivr serves that tag's
+  `github.setup`, `dist/github.css` and `dist/github.js` at `@1`, byte for
+  byte. jsDelivr can serve the release before for some minutes after a purge,
+  so the check tries once a minute for ten minutes. After that, the job fails
+  and nothing is deployed.
+- **deploy** first checks that the demo's release is still the newest on
+  `main`. If a newer release has come out since the demo job ran, the job
+  deploys nothing, passes, and says so in a notice: the newer release's run
+  deploys its own demo. Otherwise it deploys `out/demo/` to GitHub Pages. It
+  is the only job that can, and only one deploy runs at a time. If it fails,
+  re-run the failed jobs within a week, while the demo job's artifact is
+  kept. After that, run the workflow by hand.
 
-To build the demo that the workflow deploys on your machine, run
-`git fetch --tags`, then `node scripts/demo.mjs --release <tag>`.
+If the demo job still finds the release before at `@1` after its ten
+minutes, the purge did not take. Wait a few minutes more, so that a new purge
+is not throttled. Then open the release's run, and re-run its purge job: open
+the purge job's menu in the run's graph, and choose **Re-run job**. GitHub
+re-runs the jobs after it too, so the demo and deploy jobs build and deploy
+the demo again. A run by hand does not help here, because it never purges.
 
-To deploy the demo of the last release without a release, run the workflow
+To deploy the demo of the newest release without a release, run the workflow
 by hand. On GitHub, open **Actions**, then **Release**, and click **Run
 workflow** on `main`. The run skips the build, release and purge jobs, so it
 never tags, releases or purges. Its demo and deploy jobs build and deploy the
 demo of the newest release, as above.
 
-A run by hand on `main` joins the same queue as the runs for pushes to `main`
-(see [Releases](#releases)), so it never deploys while a release is cut. Start
-it only when no release run is waiting: if one is, the run by hand takes its
-place, and GitHub cancels the waiting run. If that happens, re-run the
-cancelled run. A run by hand on any other branch skips every job, and has a
-queue of its own, so it cannot cancel a run for `main`.
+A run by hand has a queue of its own, so it never takes the place of a
+push's run that waits to release (see [Releases](#releases)). It can run
+while a release is cut. If it builds the release before, its deploy job finds
+the newer release and deploys nothing. A run by hand on any other branch skips
+every job.
 
 GitHub Pages must take the site from GitHub Actions. In the repository's
 **Settings > Pages**, set **Source** to **GitHub Actions**. GitHub then makes
