@@ -3,6 +3,19 @@
 A theme that makes Emacs Org mode's HTML export look like a README rendered on
 GitHub. One line in an Org file switches it on.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/overview.spec.ts/overview-dark.png">
+  <img alt="An Org file exported with the theme. Its title, text, code blocks and numbered list look as they do in a README on GitHub, and its table of contents is a sidebar on the left." src="tests/__screenshots__/overview.spec.ts/overview-light.png">
+</picture>
+
+The [live demo](https://chrisleaman.github.io/org-html-github/) shows each of
+the theme's sample pages, exported with the latest release.
+
+On top of GitHub's look, the theme adds a table of contents in a sidebar that
+highlights the section on screen, tables that sort, a search box and column
+filters on long tables, GitHub's alerts and labels, a copy button on code
+blocks, and task-list checkboxes. Pages follow the reader's light or dark mode.
+
 The theme is CSS, JS and Org export settings. The CSS is
 [github-markdown-css](https://github.com/sindresorhus/github-markdown-css), the
 CSS that GitHub uses to render markdown, plus this repo's Org layer: styles for
@@ -400,6 +413,7 @@ faded, which follows the same setting.
 | `just watch` | Rebuilds `dist/` on every change under `src/`. |
 | `just export` | Exports each sample page, `samples/*.org`, to `out/samples/*.html` with `emacs --batch -Q`. |
 | `just local-pages` | Builds, exports, and copies each sample page to `out/local/`, with the theme's `github.css` and `github.js` beside it, so that it opens from disk in any browser with the theme you just built. See [Checking Firefox and Safari](#checking-firefox-and-safari). |
+| `just demo` | Builds the [live demo](#live-demo) in `out/demo/` from the sample pages in your checkout. The pages load the released theme from jsDelivr, not the theme you built, so the export needs the network. Open `out/demo/index.html`. |
 | `just test` | Builds, exports, and runs every test. |
 | `just test-update-screenshots` | Builds, exports, and rewrites each screenshot baseline that no longer matches. |
 
@@ -416,8 +430,8 @@ src/js/*.js         feature modules
 src/js/lib/*.js     rules that several feature modules share
 samples/*.org       sample pages, with invented content
 docker/Dockerfile   Emacs 31.1 with Org 9.8.13 from GNU ELPA and htmlize from NonGNU ELPA
-scripts/            the build, the export, the local pages and the test runner that the recipes call,
-                    and release.sh and purge.mjs, which the release workflow calls
+scripts/            the build, the export, the local pages, the live demo and the test runner that the
+                    recipes call, and release.sh and purge.mjs, which the release workflow calls
 tests/              Playwright tests, and screenshot baselines in tests/__screenshots__/
 .github/            the CI and release workflows, and the Dependabot settings
 ```
@@ -458,6 +472,11 @@ A feature's own tests can also compare a state that needs a click or a key
 press, such as a sorted table, with a baseline. Those baselines are in
 `tests/__screenshots__/<feature>.spec.ts/`.
 
+The screenshot at the top of this README is a baseline too:
+`tests/__screenshots__/overview.spec.ts/`, the top of the readme sample page
+in a 1280×800 window, in light and dark mode. A change to the look updates it
+with the other baselines.
+
 The browser always renders on Linux in the pinned image, so a baseline made on
 any machine matches in CI. After a change that should alter the look of a
 page, run `just test-update-screenshots`, look at each changed PNG, and commit
@@ -482,6 +501,9 @@ same lines:
   file loads the script with `defer`, so the page is parsed by then.
 - **Sample page:** `samples/<feature>.org`, with invented content, starting
   with `#+SETUPFILE: ../github.setup`.
+- **Demo entry:** an entry for the sample page in `pages` in
+  `scripts/demo.mjs`, which says what the page shows on the live demo's index
+  page. `tests/demo.spec.ts` fails until the entry is there.
 - **Tests:** `tests/<feature>.spec.ts`. Import `test` and `expect` from
   `./fixtures`, and open the page with `openSample('<feature>')`.
 - **Baselines:** run `just test-update-screenshots` to make the new page's
@@ -591,8 +613,11 @@ The release workflow does this:
 5. **Purges jsDelivr's cache** of the `@1` URLs of `github.setup`,
    `dist/github.css` and `dist/github.js`, so that pages get the new release
    at once. This runs in a job of its own. jsDelivr can throttle a purge. A
-   failed or throttled purge fails the run: re-run the failed purge job after
-   the time that its error gives. It purges again and tags nothing.
+   failed or throttled purge fails the run: re-run the failed jobs after the
+   time that its error gives. The re-run purges again, tags nothing, and then
+   deploys the live demo.
+6. **Deploys the live demo** of the release to GitHub Pages, in two more
+   jobs. See [Live demo](#live-demo).
 
 The tags sit beside `main`, not on it, so `git describe` on `main` cannot find
 the last release. To see the last release, and the release that your branch
@@ -630,6 +655,62 @@ When pushes to `main` come close together, or a run is re-run:
 The merge to `main` cuts the release at once. So for a `feat` or a breaking
 change, do the Firefox and Safari check below on its branch, after you rebase
 the branch on `main` and just before you merge it.
+
+### Live demo
+
+The [live demo](https://chrisleaman.github.io/org-html-github/) on GitHub
+Pages shows the sample pages of the latest release, with an index page that
+links each one. It is the one place where pages name the setup file by its
+jsDelivr URL, as users' pages do. The tests never use that form, because the
+sample pages name the setup file by relative path.
+
+`scripts/demo.mjs` builds it in `out/demo/`:
+
+1. It copies each sample page to `out/demo-src/`, with its
+   `#+SETUPFILE: ../github.setup` line changed to the URL in
+   [Usage](#usage). It reads the URL from `github.setup`.
+2. It exports the copies in the pinned Emacs image. Org asks before it
+   fetches a remote setup file, and batch mode cannot answer, so the export
+   allows that one URL in `org-safe-remote-resources` and fetches nothing
+   else.
+3. It writes `index.html`, which says what each page shows. That text is in
+   `pages` in the script.
+4. It checks that each page links the theme on jsDelivr, which shows that Org
+   applied the setup file, and that every file that a page loads is in the
+   folder.
+
+`just demo` builds the demo from the sample pages in your checkout. The
+release workflow builds and deploys it in two jobs, after the purge:
+
+- **demo** runs `node scripts/demo.mjs --release <tag>`, which reads the
+  sample pages from the release's tag, not from your checkout. First it checks
+  that jsDelivr serves that tag's `github.setup`, `dist/github.css` and
+  `dist/github.js` at `@1`, byte for byte. If jsDelivr still serves the
+  release before, the job fails and nothing is deployed. Wait a few minutes,
+  then run the workflow by hand, as below.
+- **deploy** deploys `out/demo/` to GitHub Pages. It is the only job that
+  can.
+
+To build the demo that the workflow deploys on your machine, run
+`git fetch --tags`, then `node scripts/demo.mjs --release <tag>`.
+
+To deploy the demo of the last release without a release, run the workflow
+by hand. On GitHub, open **Actions**, then **Release**, and click **Run
+workflow** on `main`. The run skips the build, release and purge jobs, so it
+never tags, releases or purges. It finds the last release with
+`scripts/release.sh last`, and builds and deploys that release's demo. A run
+on any other branch skips every job.
+
+A run by hand joins the same queue as the runs for pushes to `main` (see
+[Releases](#releases)), so it never deploys while a release is cut. Start it
+only when no release run is waiting: if one is, the run by hand takes its
+place, and GitHub cancels the waiting run. If that happens, re-run the
+cancelled run.
+
+GitHub Pages must take the site from GitHub Actions. In the repository's
+**Settings > Pages**, set **Source** to **GitHub Actions**. GitHub then makes
+the `github-pages` environment that the deploy job uses. In **Settings >
+Environments > github-pages**, check that `main` may deploy.
 
 ### Checking Firefox and Safari
 
