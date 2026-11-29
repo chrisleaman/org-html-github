@@ -150,7 +150,7 @@ plan() {
     echo "This commit was released as $tag already." >&2
   elif [ "$head" != "$remote_head" ]; then
     state=stale
-    echo "$branch on $remote is at $remote_head, past this commit, $head. The run for that push releases these commits." >&2
+    echo "$branch on $remote is at $remote_head, not at this commit, $head, so this run releases nothing. The run for $remote_head releases these commits." >&2
   else
     tag=$(next_release)
     if [ -n "$tag" ]; then
