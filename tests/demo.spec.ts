@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { demoPage, demoProblems, indexPage, pageTitle, pages, servedProblems } from '../scripts/demo.mjs';
+import { demoPage, demoProblems, indexPage, pageTitle, pages, servedProblems, waitUntilServed } from '../scripts/demo.mjs';
 import { setupFileUrl } from '../scripts/lib/theme.mjs';
 import { sampleNames, themePrefix } from './fixtures';
 
@@ -164,5 +164,46 @@ test.describe('the check that jsDelivr serves the release', () => {
     ]);
     const notFound = fakeFetch({ [files[0].url]: { status: 404, body: '' }, [files[1].url]: { body: 'body{}' } });
     expect(await servedProblems(files, { fetch: notFound })).toEqual([`${files[0].url}: jsDelivr answered HTTP 404`]);
+  });
+
+  /** A jsDelivr that serves the release before for the first `stale` checks of each file, then this release. */
+  function laggingFetch(stale: number) {
+    const checks = new Map<string, number>();
+    return async (url: string) => {
+      const count = (checks.get(url) ?? 0) + 1;
+      checks.set(url, count);
+      const file = files.find((each) => each.url === url)!;
+      const body = count <= stale ? 'the release before' : file.contents.toString();
+      return new Response(body, { headers: { 'x-jsd-version': count <= stale ? '1.0.0' : '1.0.1' } });
+    };
+  }
+
+  test('by default, waits about ten minutes for a jsDelivr that lags, checking once a minute', async () => {
+    const waits: number[] = [];
+    const lines: string[] = [];
+    const problems = await waitUntilServed(files, {
+      fetch: laggingFetch(2), sleep: async (ms: number) => { waits.push(ms); }, log: (line: string) => lines.push(line),
+    });
+    expect(problems).toEqual([]);
+    expect(waits).toEqual([60_000, 60_000]);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('check 1 of 11');
+    expect(lines[0]).toContain('jsDelivr serves version 1.0.0');
+    expect(lines[0]).toContain('Checking again in 60 seconds');
+  });
+
+  test('gives up after its last check, with the problems of that check', async () => {
+    const waits: number[] = [];
+    const problems = await waitUntilServed(files, {
+      fetch: laggingFetch(99), tries: 3, interval: 5, sleep: async (ms: number) => { waits.push(ms); },
+    });
+    expect(waits).toEqual([5, 5]);
+    expect(problems).toEqual(files.map((file) => `${file.url} is not ${file.path} of this release: jsDelivr serves version 1.0.0`));
+  });
+
+  test('does not wait when jsDelivr serves the release at once', async () => {
+    const waits: number[] = [];
+    expect(await waitUntilServed(files, { fetch: laggingFetch(0), sleep: async (ms: number) => { waits.push(ms); } })).toEqual([]);
+    expect(waits).toEqual([]);
   });
 });
