@@ -317,10 +317,15 @@ also takes a comparison or a range, and its placeholder says `e.g. >100`:
 
 - **The first number** in a cell is the one tested, so `2 x 300 mm` counts as
   2. A cell with no number never matches a comparison.
-- **Signs and separators.** A minus sign counts, so `-4` is less than 0, but a
-  dash after a letter does not, so `SR-204` counts as 204. A thousands
-  separator is part of the number, so `1,200` counts as 1200, and you can
-  type `>1,000` or `>1000`.
+- **Signs.** A minus sign counts, so `-4` is less than 0, and so does the
+  Unicode minus sign `−`. A plus sign counts too, so `+12` counts as 12, and
+  you can type `>+5`. A dash after a letter is no sign, so `SR-204` counts as
+  204.
+- **Decimal points.** `.5` counts as 0.5. A point right after a letter starts
+  no number, so `No.5` counts as 5.
+- **Thousands separators.** A comma followed by exactly three digits is part
+  of the number, so `1,200` counts as 1200, and you can type `>1,000` or
+  `>1000`. Any other comma ends the number, so `1,2000` counts as 1.
 - **Spaces** around the sign or the dots do not count, so `> 100` and
   `10 .. 20` work too. The ends of a range can come in either order.
 - **Anything else** matches as text. `10` finds `100` and `101`, and `=12`
@@ -329,7 +334,8 @@ also takes a comparison or a range, and its placeholder says `e.g. >100`:
 From the keyboard, Tab moves from the search box to the Filters button, and
 Enter or Space opens and closes the row. The filters come after the header
 cells in the tab order. A screen reader names each filter for its column,
-such as "Filter Stock", and says whether the row is open.
+such as "Filter Stock", and says whether the row is open. A filter whose
+header cell is empty is named for its place, such as "Filter column 1".
 
 Opening the row can widen narrow columns, so that each filter has room to
 show what you type.
