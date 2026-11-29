@@ -71,3 +71,23 @@ and a change such as ~-4~ counts as minus 4.
 | SR-220 | Bar-tailed Godwit   | Saltings Quay  | Juvenile     |               -12 |
 | SR-221 | Black-tailed Godwit | North Spit     | First winter |                +7 |
 | SR-222 | Black-tailed Godwit | Mudflat End    | Adult        |                -1 |
+
+* How a number is read
+
+Each row shows a cell and the number that a comparison tests it by. This
+table is marked =:class filterable=, so it has filters although it has only 9
+rows. Its first column has no header, so its filter is named by its place:
+/Filter column 1/.
+
+#+ATTR_HTML: :class filterable
+|                            | Cell       | Counts as |
+|----------------------------+------------+-----------|
+| The first of two numbers   | 2 x 300 mm |         2 |
+| A dash after a letter      | SR-204     |       204 |
+| A minus sign               | -4         |        -4 |
+| A Unicode minus sign       | −4         |        -4 |
+| A plus sign                | +12        |        12 |
+| A decimal with no zero     | .5         |       0.5 |
+| A decimal after a letter   | No.5       |         5 |
+| A thousands separator      | 1,200      |      1200 |
+| A comma before four digits | 1,2000     |         1 |

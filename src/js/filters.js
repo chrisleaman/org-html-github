@@ -33,18 +33,24 @@ import { bodyRows, isFilterable, plainText, toolbarSlot } from './lib/tables.js'
 const maxChoices = 10;
 
 /**
- * A number, as a cell or a filter writes it: digits, with thousands commas
- * and a decimal part when it has them, and a minus sign when no letter comes
- * right before it, so that the ring SR-204 holds 204, not minus 204.
+ * A number, as a cell or a filter writes it:
+ *
+ * - digits, with a decimal part when they have one, or a decimal part alone,
+ *   so that .5 is 0.5, unless a letter comes right before its point, so that
+ *   No.5 holds 5;
+ * - commas only before groups of exactly three digits, where they separate
+ *   thousands, so that 1,200 is 1200 but 1,2000 holds 1;
+ * - a sign, -, + or the Unicode minus sign, when no letter comes right before
+ *   it, so that the ring SR-204 holds 204, not minus 204.
  */
-const number = /(?:(?<!\p{L})-)?\d+(?:,\d{3})*(?:\.\d+)?/u;
+const number = /(?:(?<!\p{L})[-+\u2212])?(?:\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|(?<!\p{L})\.\d+)/u;
 // A filter's text has no runs of spaces (plainText), so one space at most
 // can sit inside a comparison or a range.
 const comparison = new RegExp(`^([<>]=?) ?(${number.source})$`, 'u');
 const range = new RegExp(`^(${number.source}) ?\\.\\. ?(${number.source})$`, 'u');
 
 function toNumber(text) {
-  return Number(text.replaceAll(',', ''));
+  return Number(text.replaceAll(',', '').replace('\u2212', '-'));
 }
 
 /** The first number in a text, or NaN when it holds none. */

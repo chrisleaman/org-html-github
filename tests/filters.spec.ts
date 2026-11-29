@@ -11,6 +11,7 @@ function tables(page: Page) {
   return {
     kit: withHeader('Condition'),
     rings: withHeader('Ring'),
+    numbers: withHeader('Counts as'),
   };
 }
 
@@ -245,6 +246,36 @@ test.describe('on the filters page', () => {
     // SR-204 counts as 204, not minus 204.
     await expectFiltered(ringsTable, 'Ring', '<=205', [rings(201, 205)]);
     await expectFiltered(ringsTable, 'Ring', '>220', [rings(221, 222)]);
+  });
+
+  test('each cell counts as the number that its row says', async ({ page }) => {
+    const { numbers } = tables(page);
+    await filtersButton(numbers).click();
+    const rows = await numbers.locator('tbody tr').evaluateAll((trs) => trs.map(
+      (tr) => [...(tr as HTMLTableRowElement).cells].map((cell) => cell.textContent!.trim()),
+    ));
+    expect(rows).toHaveLength(9);
+    // A range from a number to itself finds the cells that count as it.
+    for (const [label, , countsAs] of rows) {
+      await filter(numbers, 'Cell').fill(`${countsAs}..${countsAs}`);
+      await expect.poll(async () => (await shown(numbers)())[0], `${label} counts as ${countsAs}`).toContain(label);
+    }
+  });
+
+  test('a number is read with any sign, with no zero before its point, and with real thousands separators only', async ({ page }) => {
+    const { numbers } = tables(page);
+    await filtersButton(numbers).click();
+    // - and the Unicode minus sign − both make a number negative, in a cell and in a filter.
+    await expectFiltered(numbers, 'Cell', '<0', [['A minus sign', 'A Unicode minus sign']]);
+    await expectFiltered(numbers, 'Cell', '<−3', [['A minus sign', 'A Unicode minus sign']]);
+    // A plus sign is taken in a filter, as it is in a cell.
+    await expectFiltered(numbers, 'Cell', '>+5', [['A dash after a letter', 'A plus sign', 'A thousands separator']]);
+    await expectFiltered(numbers, 'Cell', '+12..+12', [['A plus sign']]);
+    // .5 counts as 0.5, but No.5 counts as 5, because a letter comes before its point.
+    await expectFiltered(numbers, 'Cell', '<1', [['A minus sign', 'A Unicode minus sign', 'A decimal with no zero']]);
+    await expectFiltered(numbers, 'Cell', '.5..1', [['A decimal with no zero', 'A comma before four digits']]);
+    // 1,2000 counts as 1: a comma separates thousands only before exactly three digits.
+    await expectFiltered(numbers, 'Cell', '>1000', [['A thousands separator']]);
   });
 
   test('the search box and the filters combine, and the count says how many rows they leave', async ({ page }) => {
