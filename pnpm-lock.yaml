@@ -179,6 +179,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
 packages:
 
@@ -365,6 +368,11 @@ packages:
   sortable-tablesort@4.1.7:
     resolution: {integrity: sha512-0LX+ca57WjhQCUZjkz7q1XOS4gQ7QhaVgkz3kGPqXPule8oDB5rOCvbWMIAnT8ElLePTBWMQHce1hFP82Hm5HA==}
 
+  yaml@2.9.1:
+    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
 snapshots:
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -487,3 +495,5 @@ snapshots:
       playwright-core: 1.65.1
 
   sortable-tablesort@4.1.7: {}
+
+  yaml@2.9.1: {}
