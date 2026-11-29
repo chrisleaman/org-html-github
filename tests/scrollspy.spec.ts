@@ -377,7 +377,7 @@ test('a page reloaded at a #hash highlights the section at the scroll position t
   await page.goto(`${sampleOrigin}scrollspy.html#lost-property`);
   await settle(page);
   expect(await highlighted(page)).toBe('Lost property');
-  // Chrome's own scroll to the #hash ends a moment after the page loads,
+  // Chrome's own scroll to the #hash can end a moment after the page loads,
   // and the highlight holds until it does, so the scroll is tried again
   // until the highlight follows it.
   await expect.poll(async () => {
@@ -385,10 +385,27 @@ test('a page reloaded at a #hash highlights the section at the scroll position t
     return highlighted(page);
   }).toBe('Rosters');
 
+  // From the reload on, record each link as the script marks it. A later
+  // scroll can put the end state right after a wrong mark, so the end state
+  // alone would not show one.
+  type Marks = { __marks: string[] };
+  await page.addInitScript(() => {
+    const marks: string[] = [];
+    (window as unknown as Marks).__marks = marks;
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (target instanceof Element && target.hasAttribute('aria-current')) marks.push(target.textContent ?? '');
+      }
+    }).observe(document, { subtree: true, attributeFilter: ['aria-current'] });
+  });
+
   await page.reload();
   await expect.poll(async () => Math.abs(await headingTop(page, 'Rosters'))).toBeLessThan(1);
   await settle(page);
   expect(await highlighted(page)).toBe('Rosters');
+  const marks = await page.evaluate(() => (window as unknown as Marks).__marks);
+  expect(marks).toContain('Rosters');
+  expect(marks).not.toContain('Lost property');
 });
 
 test('a click on a #link inside inline SVG raises no error', async ({ page, openSample }) => {
