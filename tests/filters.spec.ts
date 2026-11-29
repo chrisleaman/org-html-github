@@ -278,6 +278,16 @@ test.describe('on the filters page', () => {
     await expectFiltered(numbers, 'Cell', '>1000', [['A thousands separator']]);
   });
 
+  test('a filter whose column has no header text is named for its place', async ({ page }) => {
+    const { numbers } = tables(page);
+    await filtersButton(numbers).click();
+    await expect(filterControls(numbers)).toHaveCount(3);
+    await expect(filterControls(numbers).nth(0)).toHaveAccessibleName('Filter column 1');
+    await expect(filterControls(numbers).nth(1)).toHaveAccessibleName('Filter Cell');
+    await expect(filterControls(numbers).nth(2)).toHaveAccessibleName('Filter Counts as');
+    await expectFiltered(numbers, 'column 1', 'sign', [['A minus sign', 'A Unicode minus sign', 'A plus sign']]);
+  });
+
   test('the search box and the filters combine, and the count says how many rows they leave', async ({ page }) => {
     const { kit } = tables(page);
     await filtersButton(kit).click();
