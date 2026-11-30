@@ -54,7 +54,9 @@ Then add these lines to your Emacs config:
 Export as usual, for example with `C-c C-e h h`. The page links the theme's
 CSS and JS from jsDelivr, so it needs the network to look right. `@1` follows
 the newest `v1.x.y` release, so pages that you exported earlier get fixes
-without being exported again.
+without being exported again. A browser keeps those files for up to a week,
+so a page that you opened before a release can show the release before until
+then. A hard reload (Ctrl+F5, or Cmd+Shift+R on a Mac) shows the new one.
 
 ### Content defaults
 
