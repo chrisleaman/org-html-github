@@ -1,0 +1,869 @@
+<!--
+grill-with-ui visual, v1 (first cut). Kind: prototype.
+Topic: Timestamp styles for org-html-github.
+
+A change to an existing app, drawn on two exported sample pages with the theme's real
+dist/github.css inlined. The first frame is out/samples/labels.html, its markup copied
+unchanged except that the validator link is local. The second frame is the page that a
+future samples/timestamps.org would export (Q10 A). Its markup is copied from the probe
+export out/scratch/ts.html (the repeater with a warning period, the same-day time span,
+the diary timestamp, the planning line with all three keywords) and from the Stations
+table of out/samples/sort.html.
+
+Adaptations, as in docs/label-styles-visual.html: the upstream prefers-color-scheme blocks
+answer html[data-theme]; the theme's 1012px and 767px media queries are container queries
+on each page frame, so the width switch shows the sidebar ToC (Desktop 1280, scaled to fit)
+or the 390px layout; body:has() in the sidebar rule is .proto-page:has(); each frame clips
+its own 100vmax background shadow, so the two pages do not paint over each other; and the
+SVG namespace in each data URI is percent-encoded, so the file holds no URL. The theme
+loads no web font; the system font stack is upstream's own.
+
+"Current" is today's theme: dist/github.css, plus the parts of dist/github.js that these
+pages meet, re-implemented in the script at the end (labels.js grades the priorities,
+sort.js sorts the Stations table, toc.js marks the sidebar link). Today's JS does not touch
+timestamps. "Decided" adds the design's CSS (#timestamps-decided) and a port of the
+timestamps module it describes (formatTimestamps and planningKeywords below). It runs on
+real Intl, so the Locale switch shows what each reader's browser writes.
+
+Every question is answered, so nothing is assumed. The pages show:
+  Q1 A B C  timestamps in prose, planning lines and table cells; clock lines are not drawn
+  Q2 A      nothing depends on the day the page is read
+  Q3 D      JS rewrites each <time>'s text in the reader's browser locale and keeps its
+            datetime; dates are built with Date.UTC and formatted in UTC, so no time zone
+            shifts them; text it cannot parse (the diary timestamp) stays as Org wrote it
+  Q4 B      the planning line is GitHub's issue meta line: 14px, muted, an Octicon and a
+            word per keyword, items joined by middots
+  Q5 B      active and inactive look the same; Org's text, brackets and all, is the title
+  Q6 A      weekday, day, short month and year, plus hour and minute when timed; ranges
+            and same-day time spans through formatRange
+  Q7 B      Due (calendar), Scheduled (clock), Closed (check)
+  Q8 C      a repeater is the sync Octicon and the interval in the locale's short unit;
+            the warning period is dropped
+  Q9 A      a formatted date is in the body colour; Org's raw text stays muted
+  Q10 A     its own feature: the second frame is its future sample page
+  Q11 A     the meta line sits 8px under its heading, the next paragraph 16px below it;
+            each item stays whole and the line wraps between items
+  Q12 A     visually hidden English "repeats every 1 week" (clip pattern); the short
+            unit is aria-hidden
+  Q13 A     one date never breaks; a range may break only after its dash
+  Q14 B     en-AU is the default locale; the switch also shows en-US and de-DE
+  Q15 A     the JS budget rises to 7 KB only if the build needs it (not visible)
+Assumed regions: none.
+
+Note on en-AU: current browsers (CLDR in recent ICU) write a comma after the weekday,
+"Fri, 3 Apr 2026, 9:00 am", where the questions quote "Fri 3 Apr 2026". The page shows
+what the viewing browser's Intl writes, as the shipped script would.
+-->
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-look="decided" data-width="desktop">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Labels</title>
+<meta name="generator" content="Org Mode" />
+<style id="theme-css">
+/*! org-html-github, MIT licence. Bundles github-markdown-css (c) Sindre Sorhus, MIT. See LICENSE. */
+.markdown-body{--base-size-16: 1rem;--base-size-24: 1.5rem;--base-size-4: .25rem;--base-size-40: 2.5rem;--base-size-8: .5rem;--base-text-weight-medium: 500;--base-text-weight-normal: 400;--base-text-weight-semibold: 600;--fontStack-monospace: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;--fontStack-sansSerif: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";--fgColor-accent: Highlight}html[data-theme=dark] .markdown-body{color-scheme:dark;--fgColor-accent: #4493f8;--bgColor-attention-muted: #bb800926;--bgColor-default: #0d1117;--bgColor-muted: #151b23;--bgColor-neutral-muted: #656c7633;--borderColor-accent-emphasis: #1f6feb;--borderColor-attention-emphasis: #9e6a03;--borderColor-danger-emphasis: #da3633;--borderColor-default: #3d444d;--borderColor-done-emphasis: #8957e5;--borderColor-success-emphasis: #238636;--color-prettylights-syntax-brackethighlighter-angle: #9198a1;--color-prettylights-syntax-brackethighlighter-unmatched: #f85149;--color-prettylights-syntax-carriage-return-bg: #b62324;--color-prettylights-syntax-carriage-return-text: #f0f6fc;--color-prettylights-syntax-comment: #9198a1;--color-prettylights-syntax-constant: #79c0ff;--color-prettylights-syntax-constant-other-reference-link: #a5d6ff;--color-prettylights-syntax-entity: #d2a8ff;--color-prettylights-syntax-entity-tag: #7ee787;--color-prettylights-syntax-keyword: #ff7b72;--color-prettylights-syntax-markup-bold: #f0f6fc;--color-prettylights-syntax-markup-changed-bg: #5a1e02;--color-prettylights-syntax-markup-changed-text: #ffdfb6;--color-prettylights-syntax-markup-deleted-bg: #67060c;--color-prettylights-syntax-markup-deleted-text: #ffdcd7;--color-prettylights-syntax-markup-heading: #1f6feb;--color-prettylights-syntax-markup-ignored-bg: #1158c7;--color-prettylights-syntax-markup-ignored-text: #f0f6fc;--color-prettylights-syntax-markup-inserted-bg: #033a16;--color-prettylights-syntax-markup-inserted-text: #aff5b4;--color-prettylights-syntax-markup-italic: #f0f6fc;--color-prettylights-syntax-markup-list: #f2cc60;--color-prettylights-syntax-meta-diff-range: #d2a8ff;--color-prettylights-syntax-storage-modifier-import: #f0f6fc;--color-prettylights-syntax-string: #a5d6ff;--color-prettylights-syntax-string-regexp: #7ee787;--color-prettylights-syntax-sublimelinter-gutter-mark: #3d444d;--color-prettylights-syntax-variable: #ffa657;--fgColor-attention: #d29922;--fgColor-danger: #f85149;--fgColor-default: #f0f6fc;--fgColor-done: #ab7df8;--fgColor-muted: #9198a1;--fgColor-success: #3fb950;--borderColor-muted: #3d444db3;--color-prettylights-syntax-invalid-illegal-bg: var(--bgColor-danger-muted);--color-prettylights-syntax-invalid-illegal-text: var(--fgColor-danger);--focus-outlineColor: var(--borderColor-accent-emphasis);--borderColor-neutral-muted: var(--borderColor-muted)}html[data-theme=light] .markdown-body{color-scheme:light;--fgColor-danger: #d1242f;--bgColor-attention-muted: #fff8c5;--bgColor-muted: #f6f8fa;--bgColor-neutral-muted: #818b981f;--borderColor-accent-emphasis: #0969da;--borderColor-attention-emphasis: #9a6700;--borderColor-danger-emphasis: #cf222e;--borderColor-default: #d1d9e0;--borderColor-done-emphasis: #8250df;--borderColor-success-emphasis: #1a7f37;--color-prettylights-syntax-brackethighlighter-angle: #59636e;--color-prettylights-syntax-brackethighlighter-unmatched: #82071e;--color-prettylights-syntax-carriage-return-bg: #cf222e;--color-prettylights-syntax-carriage-return-text: #f6f8fa;--color-prettylights-syntax-comment: #59636e;--color-prettylights-syntax-constant: #0550ae;--color-prettylights-syntax-constant-other-reference-link: #0a3069;--color-prettylights-syntax-entity: #6639ba;--color-prettylights-syntax-entity-tag: #0550ae;--color-prettylights-syntax-invalid-illegal-text: var(--fgColor-danger);--color-prettylights-syntax-keyword: #cf222e;--color-prettylights-syntax-markup-changed-bg: #ffd8b5;--color-prettylights-syntax-markup-changed-text: #953800;--color-prettylights-syntax-markup-deleted-bg: #ffebe9;--color-prettylights-syntax-markup-deleted-text: #82071e;--color-prettylights-syntax-markup-heading: #0550ae;--color-prettylights-syntax-markup-ignored-bg: #0550ae;--color-prettylights-syntax-markup-ignored-text: #d1d9e0;--color-prettylights-syntax-markup-inserted-bg: #dafbe1;--color-prettylights-syntax-markup-inserted-text: #116329;--color-prettylights-syntax-markup-list: #3b2300;--color-prettylights-syntax-meta-diff-range: #8250df;--color-prettylights-syntax-string: #0a3069;--color-prettylights-syntax-string-regexp: #116329;--color-prettylights-syntax-sublimelinter-gutter-mark: #818b98;--color-prettylights-syntax-variable: #953800;--fgColor-accent: #0969da;--fgColor-attention: #9a6700;--fgColor-done: #8250df;--fgColor-muted: #59636e;--fgColor-success: #1a7f37;--bgColor-default: #ffffff;--borderColor-muted: #d1d9e0b3;--color-prettylights-syntax-invalid-illegal-bg: var(--bgColor-danger-muted);--color-prettylights-syntax-markup-bold: #1f2328;--color-prettylights-syntax-markup-italic: #1f2328;--color-prettylights-syntax-storage-modifier-import: #1f2328;--fgColor-default: #1f2328;--focus-outlineColor: var(--borderColor-accent-emphasis);--borderColor-neutral-muted: var(--borderColor-muted)}.markdown-body{-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%;margin:0;font-weight:var(--base-text-weight-normal, 400);color:var(--fgColor-default);background-color:var(--bgColor-default);font-family:var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji");font-size:16px;line-height:1.5;word-wrap:break-word}.markdown-body a{text-decoration:underline;text-underline-offset:.2rem}.markdown-body .octicon{display:inline-block;fill:currentColor;vertical-align:text-bottom}.markdown-body h1:hover .anchor .octicon-link:before,.markdown-body h2:hover .anchor .octicon-link:before,.markdown-body h3:hover .anchor .octicon-link:before,.markdown-body h4:hover .anchor .octicon-link:before,.markdown-body h5:hover .anchor .octicon-link:before,.markdown-body h6:hover .anchor .octicon-link:before{width:16px;height:16px;content:" ";display:inline-block;background-color:currentColor;-webkit-mask-image:url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");mask-image:url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>")}.markdown-body details,.markdown-body figcaption,.markdown-body figure{display:block}.markdown-body summary{display:list-item}.markdown-body [hidden]{display:none!important}.markdown-body a{background-color:#0000;color:var(--fgColor-accent);text-decoration:none}.markdown-body abbr[title]{border-bottom:none;-webkit-text-decoration:underline dotted;text-decoration:underline dotted}.markdown-body b,.markdown-body strong{font-weight:var(--base-text-weight-semibold, 600)}.markdown-body dfn{font-style:italic}.markdown-body h1{margin:.67em 0;font-weight:var(--base-text-weight-semibold, 600);padding-bottom:.3em;font-size:2em;border-bottom:1px solid var(--borderColor-muted)}.markdown-body mark{background-color:var(--bgColor-attention-muted);color:var(--fgColor-default)}.markdown-body small{font-size:90%}.markdown-body sub,.markdown-body sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}.markdown-body sub{bottom:-.25em}.markdown-body sup{top:-.5em}.markdown-body img{border-style:none;max-width:100%;box-sizing:content-box}.markdown-body code,.markdown-body kbd,.markdown-body pre,.markdown-body samp{font-family:monospace;font-size:1em}.markdown-body figure{margin:1em var(--base-size-40)}.markdown-body hr{box-sizing:content-box;overflow:hidden;background:#0000;border-bottom:1px solid var(--borderColor-muted);height:.25em;padding:0;margin:var(--base-size-24) 0;background-color:var(--borderColor-default);border:0}.markdown-body input{font:inherit;margin:0;overflow:visible;font-family:inherit;font-size:inherit;line-height:inherit}.markdown-body [type=button],.markdown-body [type=reset],.markdown-body [type=submit]{-webkit-appearance:button;appearance:button}.markdown-body [type=checkbox],.markdown-body [type=radio]{box-sizing:border-box;padding:0}.markdown-body [type=number]::-webkit-inner-spin-button,.markdown-body [type=number]::-webkit-outer-spin-button{height:auto}.markdown-body [type=search]::-webkit-search-cancel-button,.markdown-body [type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}.markdown-body ::-webkit-input-placeholder{color:inherit;opacity:.54}.markdown-body ::-webkit-file-upload-button{-webkit-appearance:button;appearance:button;font:inherit}.markdown-body a:hover{text-decoration:underline}.markdown-body ::placeholder{color:var(--fgColor-muted);opacity:1}.markdown-body hr:before{display:table;content:""}.markdown-body hr:after{display:table;clear:both;content:""}.markdown-body table{border-spacing:0;border-collapse:collapse;display:block;width:max-content;max-width:100%;overflow:auto;font-variant:tabular-nums}.markdown-body td,.markdown-body th{padding:0}.markdown-body details summary{cursor:pointer}.markdown-body a:focus,.markdown-body [role=button]:focus,.markdown-body input[type=radio]:focus,.markdown-body input[type=checkbox]:focus{outline:2px solid var(--focus-outlineColor);outline-offset:-2px;box-shadow:none}.markdown-body a:focus:not(:focus-visible),.markdown-body [role=button]:focus:not(:focus-visible),.markdown-body input[type=radio]:focus:not(:focus-visible),.markdown-body input[type=checkbox]:focus:not(:focus-visible){outline:solid 1px rgba(0,0,0,0)}.markdown-body a:focus-visible,.markdown-body [role=button]:focus-visible,.markdown-body input[type=radio]:focus-visible,.markdown-body input[type=checkbox]:focus-visible{outline:2px solid var(--focus-outlineColor);outline-offset:-2px;box-shadow:none}.markdown-body a:not([class]):focus,.markdown-body a:not([class]):focus-visible,.markdown-body input[type=radio]:focus,.markdown-body input[type=radio]:focus-visible,.markdown-body input[type=checkbox]:focus,.markdown-body input[type=checkbox]:focus-visible{outline-offset:0}.markdown-body kbd{display:inline-block;padding:var(--base-size-4);font:11px var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);line-height:10px;color:var(--fgColor-default);vertical-align:middle;background-color:var(--bgColor-muted);border:solid 1px var(--borderColor-neutral-muted);border-bottom-color:var(--borderColor-neutral-muted);border-radius:6px;box-shadow:inset 0 -1px 0 var(--borderColor-neutral-muted)}.markdown-body h1,.markdown-body h2,.markdown-body h3,.markdown-body h4,.markdown-body h5,.markdown-body h6{margin-top:var(--base-size-24);margin-bottom:var(--base-size-16);font-weight:var(--base-text-weight-semibold, 600);line-height:1.25}.markdown-body h2{font-weight:var(--base-text-weight-semibold, 600);padding-bottom:.3em;font-size:1.5em;border-bottom:1px solid var(--borderColor-muted)}.markdown-body h3{font-weight:var(--base-text-weight-semibold, 600);font-size:1.25em}.markdown-body h4{font-weight:var(--base-text-weight-semibold, 600);font-size:1em}.markdown-body h5{font-weight:var(--base-text-weight-semibold, 600);font-size:.875em}.markdown-body h6{font-weight:var(--base-text-weight-semibold, 600);font-size:.85em;color:var(--fgColor-muted)}.markdown-body p{margin-top:0;margin-bottom:10px}.markdown-body blockquote{margin:0;padding:0 1em;color:var(--fgColor-muted);border-left:.25em solid var(--borderColor-default)}.markdown-body ul,.markdown-body ol{margin-top:0;margin-bottom:0;padding-left:2em}.markdown-body ol ol,.markdown-body ul ol{list-style-type:lower-roman}.markdown-body ul ul ol,.markdown-body ul ol ol,.markdown-body ol ul ol,.markdown-body ol ol ol{list-style-type:lower-alpha}.markdown-body dd{margin-left:0}.markdown-body tt,.markdown-body code,.markdown-body samp{font-family:var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);font-size:12px}.markdown-body pre{margin-top:0;margin-bottom:0;font-family:var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);font-size:12px;word-wrap:normal}.markdown-body .octicon{display:inline-block;overflow:visible!important;vertical-align:text-bottom;fill:currentColor}.markdown-body input::-webkit-outer-spin-button,.markdown-body input::-webkit-inner-spin-button{margin:0;appearance:none}.markdown-body .mr-2{margin-right:var(--base-size-8, 8px)!important}.markdown-body:before{display:table;content:""}.markdown-body:after{display:table;clear:both;content:""}.markdown-body>*:first-child{margin-top:0!important}.markdown-body>*:last-child{margin-bottom:0!important}.markdown-body a:not([href]){color:inherit;text-decoration:none}.markdown-body .absent{color:var(--fgColor-danger)}.markdown-body .anchor{float:left;padding-right:var(--base-size-4);margin-left:-20px;line-height:1}.markdown-body .anchor:focus{outline:none}.markdown-body p,.markdown-body blockquote,.markdown-body ul,.markdown-body ol,.markdown-body dl,.markdown-body table,.markdown-body pre,.markdown-body details{margin-top:0;margin-bottom:var(--base-size-16)}.markdown-body blockquote>:first-child{margin-top:0}.markdown-body blockquote>:last-child{margin-bottom:0}.markdown-body h1 .octicon-link,.markdown-body h2 .octicon-link,.markdown-body h3 .octicon-link,.markdown-body h4 .octicon-link,.markdown-body h5 .octicon-link,.markdown-body h6 .octicon-link{color:var(--fgColor-default);vertical-align:middle;visibility:hidden}.markdown-body h1:hover .anchor,.markdown-body h2:hover .anchor,.markdown-body h3:hover .anchor,.markdown-body h4:hover .anchor,.markdown-body h5:hover .anchor,.markdown-body h6:hover .anchor{text-decoration:none}.markdown-body h1:hover .anchor .octicon-link,.markdown-body h2:hover .anchor .octicon-link,.markdown-body h3:hover .anchor .octicon-link,.markdown-body h4:hover .anchor .octicon-link,.markdown-body h5:hover .anchor .octicon-link,.markdown-body h6:hover .anchor .octicon-link{visibility:visible}.markdown-body h1 tt,.markdown-body h1 code,.markdown-body h2 tt,.markdown-body h2 code,.markdown-body h3 tt,.markdown-body h3 code,.markdown-body h4 tt,.markdown-body h4 code,.markdown-body h5 tt,.markdown-body h5 code,.markdown-body h6 tt,.markdown-body h6 code{padding:0 .2em;font-size:inherit}.markdown-body summary h1,.markdown-body summary h2,.markdown-body summary h3,.markdown-body summary h4,.markdown-body summary h5,.markdown-body summary h6{display:inline-block}.markdown-body summary h1 .anchor,.markdown-body summary h2 .anchor,.markdown-body summary h3 .anchor,.markdown-body summary h4 .anchor,.markdown-body summary h5 .anchor,.markdown-body summary h6 .anchor{margin-left:-40px}.markdown-body summary h1,.markdown-body summary h2{padding-bottom:0;border-bottom:0}.markdown-body ul.no-list,.markdown-body ol.no-list{padding:0;list-style-type:none}.markdown-body ol[type="a s"]{list-style-type:lower-alpha}.markdown-body ol[type="A s"]{list-style-type:upper-alpha}.markdown-body ol[type="i s"]{list-style-type:lower-roman}.markdown-body ol[type="I s"]{list-style-type:upper-roman}.markdown-body ol[type="1"]{list-style-type:decimal}.markdown-body div>ol:not([type]){list-style-type:decimal}.markdown-body ul ul,.markdown-body ul ol,.markdown-body ol ol,.markdown-body ol ul{margin-top:0;margin-bottom:0}.markdown-body li>p{margin-top:var(--base-size-16)}.markdown-body li+li{margin-top:.25em}.markdown-body dl{padding:0}.markdown-body dl dt{padding:0;margin-top:var(--base-size-16);font-size:1em;font-style:italic;font-weight:var(--base-text-weight-semibold, 600)}.markdown-body dl dd{padding:0 var(--base-size-16);margin-bottom:var(--base-size-16)}.markdown-body table th{font-weight:var(--base-text-weight-semibold, 600)}.markdown-body table th,.markdown-body table td{padding:6px 13px;border:1px solid var(--borderColor-default)}.markdown-body table td>:last-child{margin-bottom:0}.markdown-body table tr{background-color:var(--bgColor-default);border-top:1px solid var(--borderColor-muted)}.markdown-body table tr:nth-child(2n){background-color:var(--bgColor-muted)}.markdown-body table img{background-color:#0000}.markdown-body img[align=right]{padding-left:20px}.markdown-body img[align=left]{padding-right:20px}.markdown-body .emoji{max-width:none;vertical-align:text-top;background-color:#0000}.markdown-body span.frame{display:block;overflow:hidden}.markdown-body span.frame>span{display:block;float:left;width:auto;padding:7px;margin:13px 0 0;overflow:hidden;border:1px solid var(--borderColor-default)}.markdown-body span.frame span img{display:block;float:left}.markdown-body span.frame span span{display:block;padding:5px 0 0;clear:both;color:var(--fgColor-default)}.markdown-body span.align-center{display:block;overflow:hidden;clear:both}.markdown-body span.align-center>span{display:block;margin:13px auto 0;overflow:hidden;text-align:center}.markdown-body span.align-center span img{margin:0 auto;text-align:center}.markdown-body span.align-right{display:block;overflow:hidden;clear:both}.markdown-body span.align-right>span{display:block;margin:13px 0 0;overflow:hidden;text-align:right}.markdown-body span.align-right span img{margin:0;text-align:right}.markdown-body span.float-left{display:block;float:left;margin-right:13px;overflow:hidden}.markdown-body span.float-left span{margin:13px 0 0}.markdown-body span.float-right{display:block;float:right;margin-left:13px;overflow:hidden}.markdown-body span.float-right>span{display:block;margin:13px auto 0;overflow:hidden;text-align:right}.markdown-body code,.markdown-body tt{padding:.2em .4em;margin:0;font-size:85%;white-space:break-spaces;background-color:var(--bgColor-neutral-muted);border-radius:6px}.markdown-body code br,.markdown-body tt br{display:none}.markdown-body del code{text-decoration:inherit}.markdown-body samp{font-size:85%}.markdown-body pre code{font-size:100%}.markdown-body pre>code{padding:0;margin:0;word-break:normal;white-space:pre;background:#0000;border:0}.markdown-body .highlight{margin-bottom:var(--base-size-16)}.markdown-body .highlight pre{margin-bottom:0;word-break:normal}.markdown-body .highlight pre,.markdown-body pre{padding:var(--base-size-16);overflow:auto;font-size:85%;line-height:1.45;color:var(--fgColor-default);background-color:var(--bgColor-muted);border-radius:6px}.markdown-body pre code,.markdown-body pre tt{display:inline;padding:0;margin:0;overflow:visible;line-height:inherit;word-wrap:normal;background-color:#0000;border:0}.markdown-body .csv-data td,.markdown-body .csv-data th{padding:5px;overflow:hidden;font-size:12px;line-height:1;text-align:left;white-space:nowrap}.markdown-body .csv-data .blob-num{padding:10px var(--base-size-8) 9px;text-align:right;background:var(--bgColor-default);border:0}.markdown-body .csv-data tr{border-top:0}.markdown-body .csv-data th{font-weight:var(--base-text-weight-semibold, 600);background:var(--bgColor-muted);border-top:0}.markdown-body [data-footnote-ref]:before{content:"["}.markdown-body [data-footnote-ref]:after{content:"]"}.markdown-body .footnotes{font-size:12px;color:var(--fgColor-muted);border-top:1px solid var(--borderColor-default)}.markdown-body .footnotes ol{padding-left:var(--base-size-16)}.markdown-body .footnotes ol ul{display:inline-block;padding-left:var(--base-size-16);margin-top:var(--base-size-16)}.markdown-body .footnotes li{position:relative}.markdown-body .footnotes li:target:before{position:absolute;top:calc(var(--base-size-8)*-1);right:calc(var(--base-size-8)*-1);bottom:calc(var(--base-size-8)*-1);left:calc(var(--base-size-24)*-1);pointer-events:none;content:"";border:2px solid var(--borderColor-accent-emphasis);border-radius:6px}.markdown-body .footnotes li:target{color:var(--fgColor-default)}.markdown-body .footnotes .data-footnote-backref g-emoji{font-family:monospace}.markdown-body .pl-c{color:var(--color-prettylights-syntax-comment)}.markdown-body .pl-c1,.markdown-body .pl-s .pl-v{color:var(--color-prettylights-syntax-constant)}.markdown-body .pl-e,.markdown-body .pl-en{color:var(--color-prettylights-syntax-entity)}.markdown-body .pl-smi,.markdown-body .pl-s .pl-s1{color:var(--color-prettylights-syntax-storage-modifier-import)}.markdown-body .pl-ent{color:var(--color-prettylights-syntax-entity-tag)}.markdown-body .pl-k{color:var(--color-prettylights-syntax-keyword)}.markdown-body .pl-s,.markdown-body .pl-pds,.markdown-body .pl-s .pl-pse .pl-s1,.markdown-body .pl-sr,.markdown-body .pl-sr .pl-cce,.markdown-body .pl-sr .pl-sre,.markdown-body .pl-sr .pl-sra{color:var(--color-prettylights-syntax-string)}.markdown-body .pl-v,.markdown-body .pl-smw{color:var(--color-prettylights-syntax-variable)}.markdown-body .pl-bu{color:var(--color-prettylights-syntax-brackethighlighter-unmatched)}.markdown-body .pl-ii{color:var(--color-prettylights-syntax-invalid-illegal-text);background-color:var(--color-prettylights-syntax-invalid-illegal-bg)}.markdown-body .pl-c2{color:var(--color-prettylights-syntax-carriage-return-text);background-color:var(--color-prettylights-syntax-carriage-return-bg)}.markdown-body .pl-sr .pl-cce{font-weight:700;color:var(--color-prettylights-syntax-string-regexp)}.markdown-body .pl-ml{color:var(--color-prettylights-syntax-markup-list)}.markdown-body .pl-mh,.markdown-body .pl-mh .pl-en,.markdown-body .pl-ms{font-weight:700;color:var(--color-prettylights-syntax-markup-heading)}.markdown-body .pl-mi{font-style:italic;color:var(--color-prettylights-syntax-markup-italic)}.markdown-body .pl-mb{font-weight:700;color:var(--color-prettylights-syntax-markup-bold)}.markdown-body .pl-md{color:var(--color-prettylights-syntax-markup-deleted-text);background-color:var(--color-prettylights-syntax-markup-deleted-bg)}.markdown-body .pl-mi1{color:var(--color-prettylights-syntax-markup-inserted-text);background-color:var(--color-prettylights-syntax-markup-inserted-bg)}.markdown-body .pl-mc{color:var(--color-prettylights-syntax-markup-changed-text);background-color:var(--color-prettylights-syntax-markup-changed-bg)}.markdown-body .pl-mi2{color:var(--color-prettylights-syntax-markup-ignored-text);background-color:var(--color-prettylights-syntax-markup-ignored-bg)}.markdown-body .pl-mdr{font-weight:700;color:var(--color-prettylights-syntax-meta-diff-range)}.markdown-body .pl-ba{color:var(--color-prettylights-syntax-brackethighlighter-angle)}.markdown-body .pl-sg{color:var(--color-prettylights-syntax-sublimelinter-gutter-mark)}.markdown-body .pl-corl{text-decoration:underline;color:var(--color-prettylights-syntax-constant-other-reference-link)}.markdown-body [role=button]:focus:not(:focus-visible),.markdown-body [role=tabpanel][tabindex="0"]:focus:not(:focus-visible),.markdown-body button:focus:not(:focus-visible),.markdown-body summary:focus:not(:focus-visible),.markdown-body a:focus:not(:focus-visible){outline:none;box-shadow:none}.markdown-body [tabindex="0"]:focus:not(:focus-visible),.markdown-body details-dialog:focus:not(:focus-visible){outline:none}.markdown-body g-emoji{display:inline-block;min-width:1ch;font-family:"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol;font-size:1em;font-style:normal!important;font-weight:var(--base-text-weight-normal, 400);line-height:1;vertical-align:-.075em}.markdown-body g-emoji img{width:1em;height:1em}.markdown-body a:has(>p,>div,>pre,>blockquote){display:block}.markdown-body a:has(>p,>div,>pre,>blockquote):not(:has(.snippet-clipboard-content,>pre)){width:fit-content}.markdown-body a:has(>p,>div,>pre,>blockquote):has(.snippet-clipboard-content,>pre):focus-visible{outline:2px solid var(--focus-outlineColor);outline-offset:2px}.markdown-body .task-list-item{list-style-type:none}.markdown-body .task-list-item label{font-weight:var(--base-text-weight-normal, 400)}.markdown-body .task-list-item.enabled label{cursor:pointer}.markdown-body .task-list-item+.task-list-item{margin-top:var(--base-size-4)}.markdown-body .task-list-item .handle{display:none}.markdown-body .task-list-item-checkbox{margin:0 .2em .25em -1.4em;vertical-align:middle}.markdown-body ul:dir(rtl) .task-list-item-checkbox{margin:0 -1.6em .25em .2em}.markdown-body ol:dir(rtl) .task-list-item-checkbox{margin:0 -1.6em .25em .2em}.markdown-body .contains-task-list:hover .task-list-item-convert-container,.markdown-body .contains-task-list:focus-within .task-list-item-convert-container{display:block;width:auto;height:24px;overflow:visible;clip-path:none}.markdown-body ::-webkit-calendar-picker-indicator{filter:invert(50%)}.markdown-body .markdown-alert{padding:var(--base-size-8) var(--base-size-16);margin-bottom:var(--base-size-16);color:inherit;border-left:.25em solid var(--borderColor-default)}.markdown-body .markdown-alert>:first-child{margin-top:0}.markdown-body .markdown-alert>:last-child{margin-bottom:0}.markdown-body .markdown-alert .markdown-alert-title{display:flex;font-weight:var(--base-text-weight-medium, 500);align-items:center;line-height:1}.markdown-body .markdown-alert.markdown-alert-note{border-left-color:var(--borderColor-accent-emphasis)}.markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title{color:var(--fgColor-accent)}.markdown-body .markdown-alert.markdown-alert-important{border-left-color:var(--borderColor-done-emphasis)}.markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title{color:var(--fgColor-done)}.markdown-body .markdown-alert.markdown-alert-warning{border-left-color:var(--borderColor-attention-emphasis)}.markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title{color:var(--fgColor-attention)}.markdown-body .markdown-alert.markdown-alert-tip{border-left-color:var(--borderColor-success-emphasis)}.markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title{color:var(--fgColor-success)}.markdown-body .markdown-alert.markdown-alert-caution{border-left-color:var(--borderColor-danger-emphasis)}.markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title{color:var(--fgColor-danger)}.markdown-body>*:first-child>.heading-element:first-child{margin-top:0!important}.markdown-body .highlight pre:has(+.zeroclipboard-container){min-height:52px}html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}body{margin:0}.markdown-body,:where(#org-div-home-and-up,#preamble,#postamble){box-sizing:border-box;min-width:200px;max-width:980px;margin:0 auto;padding:45px}:where(#org-div-home-and-up,#preamble,#postamble){padding-block:0}.markdown-body{box-shadow:0 0 0 100vmax var(--bgColor-default)}@container page (max-width:767px){.markdown-body,:where(#org-div-home-and-up,#preamble,#postamble){padding-inline:15px}.markdown-body{padding-block:15px}}.markdown-body .title{margin-top:0}.markdown-body .title:has(+.subtitle){padding-bottom:0;margin-bottom:var(--base-size-4);border-bottom:0}.markdown-body .subtitle{padding-bottom:.3em;margin-bottom:var(--base-size-16);font-size:1.25em;color:var(--fgColor-muted);border-bottom:1px solid var(--borderColor-muted)}.markdown-body h7{display:block;margin-top:var(--base-size-24);margin-bottom:var(--base-size-16);font-size:.85em;font-weight:var(--base-text-weight-semibold, 600);line-height:1.25;color:var(--fgColor-muted)}.markdown-body figcaption,.markdown-body caption,.markdown-body .org-src-name{font-size:.875em;color:var(--fgColor-muted)}.markdown-body .figure-number,.markdown-body .table-number,.markdown-body .listing-number{font-weight:var(--base-text-weight-semibold, 600);color:var(--fgColor-default)}.markdown-body caption{padding-bottom:var(--base-size-8);text-align:start}.markdown-body .org-src-name{display:block;margin-bottom:var(--base-size-8)}.markdown-body figure{margin:0 0 var(--base-size-16)}.markdown-body figcaption{margin-top:var(--base-size-8)}.markdown-body .org-left{text-align:left}.markdown-body .org-right{text-align:right}.markdown-body .org-center{text-align:center}.markdown-body table tbody+tbody{border-top:2px solid var(--borderColor-default)}.markdown-body .underline{text-decoration:underline}.markdown-body .verse{padding-left:1em;font-style:italic}.markdown-body .linenr{color:var(--fgColor-muted);-webkit-user-select:none;user-select:none}.markdown-body #footnotes{padding-top:var(--base-size-16);margin-top:var(--base-size-24);font-size:12px;color:var(--fgColor-muted);border-top:1px solid var(--borderColor-default)}.markdown-body h2.footnotes{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.markdown-body .footdef{display:flex;gap:var(--base-size-8);align-items:baseline}.markdown-body .footdef+.footdef{margin-top:var(--base-size-4)}.markdown-body .footdef>sup{top:0;font-size:inherit;line-height:inherit}.markdown-body .footdef>.footpara{flex:1;min-width:0}.markdown-body p.footpara{margin-bottom:var(--base-size-8)}.markdown-body p.footpara:last-child{margin-bottom:0}.markdown-body .footref:before{content:"["}.markdown-body .footref:after{content:"]"}#preamble,#postamble,#org-div-home-and-up{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Noto Sans,Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji";line-height:1.5}#postamble,#org-div-home-and-up{font-size:12px;opacity:.7}#postamble a,#org-div-home-and-up a{color:inherit}#postamble{padding-bottom:24px}#postamble p{margin:0}#org-div-home-and-up{padding-top:16px;text-align:right}@container page (min-width:1012px){@supports selector(:has(*)){.proto-page:has(>.markdown-body>nav[role=doc-toc]:first-of-type) :is(.markdown-body,#org-div-home-and-up,#preamble,#postamble){margin-right:auto;margin-left:max(260px,50% - 360px)}.markdown-body>nav[role=doc-toc]:first-of-type{position:sticky;top:0;float:left;box-sizing:border-box;width:260px;max-height:100vh;margin:-24px 45px 0 -305px;padding:24px 16px;overflow-y:auto;font-size:14px;scrollbar-width:thin}.markdown-body>nav[role=doc-toc]:first-of-type>h2{margin:0;padding:0 8px 8px;font-size:14px;border-bottom:0}.markdown-body>nav[role=doc-toc]:first-of-type ul{padding-left:0;list-style:none}.markdown-body>nav[role=doc-toc]:first-of-type ul ul{padding-left:16px}.markdown-body>nav[role=doc-toc]:first-of-type li+li{margin-top:0}.markdown-body>nav[role=doc-toc]:first-of-type a{display:block;padding:4px 8px;color:var(--fgColor-default);border-radius:6px}.markdown-body>nav[role=doc-toc]:first-of-type a:hover{text-decoration:none;background-color:var(--bgColor-neutral-muted)}.markdown-body>nav[role=doc-toc]:first-of-type a:has(>:is(span.todo,span.done)){position:relative;padding-left:30px}.markdown-body>nav[role=doc-toc]:first-of-type a>:is(span.todo,span.done){position:absolute;top:6.5px;left:8px}.markdown-body>nav[role=doc-toc]:first-of-type li:has(a[aria-current])>a{font-weight:var(--base-text-weight-semibold, 600)}.markdown-body>nav[role=doc-toc]:first-of-type a[aria-current]{position:relative;background-color:var(--bgColor-neutral-muted)}.markdown-body>nav[role=doc-toc]:first-of-type a[aria-current]:before{position:absolute;top:calc(50% - 12px);left:-8px;width:4px;height:24px;content:"";background-color:var(--borderColor-accent-emphasis);border-radius:6px}}}.markdown-body .src .org-comment,.markdown-body .src .org-comment-delimiter,.markdown-body .src .org-org-meta-line,.markdown-body .src .org-org-document-info-keyword,.markdown-body .src .org-org-block-begin-line,.markdown-body .src .org-org-block-end-line,.markdown-body .src .org-org-drawer,.markdown-body .src .org-org-headline-done{color:var(--color-prettylights-syntax-comment)}.markdown-body .src .org-keyword,.markdown-body .src .org-preprocessor,.markdown-body .src .org-negation-char,.markdown-body .src .org-warning,.markdown-body .src .org-org-special-keyword,.markdown-body .src .org-org-todo,.markdown-body .src .org-org-priority,.markdown-body .src .org-org-checkbox-statistics-todo{color:var(--color-prettylights-syntax-keyword)}.markdown-body .src .org-string,.markdown-body .src .org-doc{color:var(--color-prettylights-syntax-string)}.markdown-body .src .org-regexp-grouping-backslash,.markdown-body .src .org-regexp-grouping-construct{font-weight:700;color:var(--color-prettylights-syntax-string-regexp)}.markdown-body .src .org-constant,.markdown-body .src .org-builtin,.markdown-body .src .org-operator,.markdown-body .src .org-org-code,.markdown-body .src .org-org-verbatim,.markdown-body .src .org-org-tag{color:var(--color-prettylights-syntax-constant)}.markdown-body .src .org-function-name,.markdown-body .src .org-type{color:var(--color-prettylights-syntax-entity)}.markdown-body .src .org-variable-name{color:var(--color-prettylights-syntax-variable)}.markdown-body .src .org-org-document-title,.markdown-body .src .org-org-document-info,.markdown-body .src [class^=org-org-level-],.markdown-body .src .org-diff-header,.markdown-body .src .org-diff-file-header{color:var(--color-prettylights-syntax-markup-heading)}.markdown-body .src .org-org-document-title,.markdown-body .src [class^=org-org-level-],.markdown-body .src .org-diff-file-header{font-weight:700}.markdown-body .src .org-org-date,.markdown-body .src .org-org-footnote{color:var(--color-prettylights-syntax-constant-other-reference-link);text-decoration:underline}.markdown-body .src .org-org-link{color:var(--fgColor-accent);text-decoration:underline}.markdown-body .src .org-org-done,.markdown-body .src .org-org-checkbox-statistics-done{color:var(--color-prettylights-syntax-markup-inserted-text)}.markdown-body .src .org-org-checkbox{color:var(--color-prettylights-syntax-markup-list)}.markdown-body .src .org-bold,.markdown-body .src .org-org-list-dt{font-weight:700;color:var(--color-prettylights-syntax-markup-bold)}.markdown-body .src .org-italic{font-style:italic;color:var(--color-prettylights-syntax-markup-italic)}.markdown-body .src .org-underline{text-decoration:underline}.markdown-body .src .org-diff-added,.markdown-body .src .org-diff-indicator-added{color:var(--color-prettylights-syntax-markup-inserted-text);background-color:var(--color-prettylights-syntax-markup-inserted-bg)}.markdown-body .src .org-diff-removed,.markdown-body .src .org-diff-indicator-removed{color:var(--color-prettylights-syntax-markup-deleted-text);background-color:var(--color-prettylights-syntax-markup-deleted-bg)}.markdown-body .src .org-diff-hunk-header,.markdown-body .src .org-diff-function{font-weight:700;color:var(--color-prettylights-syntax-meta-diff-range)}.markdown-body .src .linenr{display:inline-block;font-weight:400;font-style:normal;background-color:var(--bgColor-muted)}.markdown-body .code-frame{position:relative;background-color:var(--bgColor-default)}.markdown-body .code-toolbar{position:absolute;top:var(--base-size-8);right:var(--base-size-8);display:flex;gap:var(--base-size-8);align-items:center;pointer-events:none;opacity:0}.markdown-body .code-frame:hover .code-toolbar,.markdown-body .code-toolbar:focus-within{opacity:1}@media(hover:none){.markdown-body .code-toolbar{opacity:1}.markdown-body .code-frame>pre{padding-top:calc(var(--base-size-8) * 2 + 28px)}}.markdown-body .code-language{padding:0 var(--base-size-4);font-size:12px;color:var(--fgColor-muted);background-color:var(--bgColor-muted);border-radius:6px}.markdown-body .code-copy{display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:var(--fgColor-muted);cursor:pointer;pointer-events:auto;background-color:var(--bgColor-muted);border:1px solid var(--borderColor-default);border-radius:6px}.markdown-body .code-copy:hover{color:var(--fgColor-default);background-image:linear-gradient(var(--bgColor-neutral-muted),var(--bgColor-neutral-muted))}.markdown-body .code-copy:focus-visible{outline:2px solid var(--focus-outlineColor);outline-offset:-2px}.markdown-body .code-copy.copied{color:var(--fgColor-success);border-color:var(--borderColor-success-emphasis)}.markdown-body .code-copy.failed{color:var(--fgColor-danger);border-color:var(--borderColor-danger-emphasis)}.markdown-body .code-copy svg{display:block}.markdown-body .code-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.markdown-body table.sortable thead>tr:first-child>th{cursor:pointer}.markdown-body table.sortable thead>tr:first-child>th:after{content:"";display:inline-block;width:8px;height:12px;margin-right:-11px;margin-left:3px;vertical-align:middle;background-color:var(--fgColor-muted);mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M4 0 8 5H0zm0 12L0 7h8z'/%3E%3C/svg%3E") center / contain no-repeat;opacity:0}.markdown-body table.sortable thead>tr:first-child>th:is(:hover,:focus-visible):after{opacity:1}.markdown-body table.sortable thead>tr:first-child>th[aria-sort]:after{background-color:var(--fgColor-default);opacity:1}.markdown-body table.sortable thead>tr:first-child>th[aria-sort=ascending]:after{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M4 3.5 8 8.5H0z'/%3E%3C/svg%3E")}.markdown-body table.sortable thead>tr:first-child>th[aria-sort=descending]:after{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M0 3.5h8L4 8.5z'/%3E%3C/svg%3E")}.markdown-body table.sortable thead>tr:first-child>th:focus-visible{outline:2px solid var(--focus-outlineColor);outline-offset:-2px}.markdown-body :is(div[class~=note i],div[class~=tip i],div[class~=important i],div[class~=warning i],div[class~=caution i]){position:relative;padding:var(--base-size-8) var(--base-size-16);margin-bottom:var(--base-size-16);color:inherit;background-color:var(--bgColor-default);border-left:.25em solid}.markdown-body :is(div[class~=note i],div[class~=tip i],div[class~=important i],div[class~=warning i],div[class~=caution i])>:last-child{margin-bottom:0}.markdown-body :is(div[class~=note i],div[class~=tip i],div[class~=important i],div[class~=warning i],div[class~=caution i])>.org-src-container:last-child pre:last-child{margin-bottom:0}.markdown-body :is(div[class~=note i],div[class~=tip i],div[class~=important i],div[class~=warning i],div[class~=caution i]):before{display:block;padding-left:24px;margin-bottom:var(--base-size-16);font-weight:var(--base-text-weight-medium, 500);line-height:1}.markdown-body :is(div[class~=note i],div[class~=tip i],div[class~=important i],div[class~=warning i],div[class~=caution i]):after{position:absolute;top:var(--base-size-8);left:var(--base-size-16);width:16px;height:16px;content:"";background-color:currentColor;-webkit-mask:var(--org-alert-icon) no-repeat;mask:var(--org-alert-icon) no-repeat}.markdown-body div[class~=note i]{--org-alert-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z'/></svg>");border-left-color:var(--borderColor-accent-emphasis)}.markdown-body div[class~=note i]:before{content:"Note"}.markdown-body div[class~=note i]:before,.markdown-body div[class~=note i]:after{color:var(--fgColor-accent)}.markdown-body div[class~=tip i]{--org-alert-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z'/></svg>");border-left-color:var(--borderColor-success-emphasis)}.markdown-body div[class~=tip i]:before{content:"Tip"}.markdown-body div[class~=tip i]:before,.markdown-body div[class~=tip i]:after{color:var(--fgColor-success)}.markdown-body div[class~=important i]{--org-alert-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v9.5A1.75 1.75 0 0 1 14.25 13H8.06l-2.573 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25Zm7 2.25v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'/></svg>");border-left-color:var(--borderColor-done-emphasis)}.markdown-body div[class~=important i]:before{content:"Important"}.markdown-body div[class~=important i]:before,.markdown-body div[class~=important i]:after{color:var(--fgColor-done)}.markdown-body div[class~=warning i]{--org-alert-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'/></svg>");border-left-color:var(--borderColor-attention-emphasis)}.markdown-body div[class~=warning i]:before{content:"Warning"}.markdown-body div[class~=warning i]:before,.markdown-body div[class~=warning i]:after{color:var(--fgColor-attention)}.markdown-body div[class~=caution i]{--org-alert-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z'/></svg>");border-left-color:var(--borderColor-danger-emphasis)}.markdown-body div[class~=caution i]:before{content:"Caution"}.markdown-body div[class~=caution i]:before,.markdown-body div[class~=caution i]:after{color:var(--fgColor-danger)}.markdown-body{--org-fgColor-onEmphasis: #ffffff}.markdown-body span.todo{--org-state: var(--borderColor-success-emphasis);--org-state-fg: var(--fgColor-success);--org-state-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z'/><path d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z'/></svg>")}.markdown-body span.done{--org-state: var(--borderColor-done-emphasis);--org-state-fg: var(--fgColor-done);--org-state-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z'/><path d='M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z'/></svg>")}.markdown-body :is(span.todo,span.done):is(.CANCELLED,.CANCELED){--org-state: var(--fgColor-muted);--org-state-fg: var(--fgColor-muted);--org-state-icon: url("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z'/></svg>")}html[data-theme=dark] .markdown-body :is(span.todo,span.done):is(.CANCELLED,.CANCELED){--org-state: color-mix(in srgb, var(--fgColor-muted), var(--borderColor-default))}.markdown-body :is(span.todo,span.done){display:inline-flex;gap:4px;align-items:center;padding:4px 8px;margin-block:-2px;font-size:12px;font-weight:var(--base-text-weight-medium, 500);line-height:16px;color:var(--org-fgColor-onEmphasis);white-space:nowrap;vertical-align:middle;background-color:var(--org-state);border-radius:2em;-webkit-print-color-adjust:exact;print-color-adjust:exact}.markdown-body :is(span.todo,span.done):before{flex:none;width:16px;height:16px;content:"";background-color:currentColor;-webkit-mask:var(--org-state-icon) center / contain no-repeat;mask:var(--org-state-icon) center / contain no-repeat}.markdown-body :is(h4,h5,h6,h7) :is(span.todo,span.done){padding:1px 7px 1px 5px;line-height:18px}.markdown-body :is(h4,h5,h6,h7) :is(span.todo,span.done):before{width:12px;height:12px}.markdown-body :is(span.priority,span.tag>span){display:inline-block;padding:0 7px;font-size:12px;font-weight:var(--base-text-weight-medium, 500);line-height:18px;color:color-mix(in srgb,var(--org-label) 80%,var(--fgColor-default));white-space:nowrap;vertical-align:middle;background-color:color-mix(in srgb,var(--org-label) 15%,transparent);border:1px solid color-mix(in srgb,var(--org-label) 40%,transparent);border-radius:2em}.markdown-body span.priority{--org-label: var(--fgColor-attention)}.markdown-body span.priority[class*=priority-]{--org-label: var(--fgColor-muted)}.markdown-body span.priority:is(.priority-A,.priority-1){--org-label: var(--fgColor-danger)}.markdown-body span.priority:is(.priority-B,.priority-2){--org-label: var(--fgColor-attention)}:where(.markdown-body span.tag>span){--org-label: var(--fgColor-muted)}.markdown-body nav[role=doc-toc] :is(span.priority,span.tag){display:none}.markdown-body nav[role=doc-toc] :is(span.todo,span.done){position:relative;display:inline-block;width:16px;height:16px;padding:0;margin:0;overflow:hidden;text-indent:16px;vertical-align:text-bottom;background:none;border-radius:0}.markdown-body nav[role=doc-toc] :is(span.todo,span.done):before{position:absolute;top:0;left:0;background-color:var(--org-state-fg)}.markdown-body .timestamp{color:var(--fgColor-muted)}.markdown-body .table-tools{display:flex;flex-wrap:wrap;gap:var(--base-size-8);align-items:center;margin-bottom:var(--base-size-8)}.markdown-body .table-tools>[data-slot]{display:contents}.markdown-body .table-search{flex:0 1 240px;min-width:0;padding:5px 12px;font-size:14px;line-height:20px;color:var(--fgColor-default);background-color:var(--bgColor-default);border:1px solid var(--borderColor-default);border-radius:6px;appearance:none}.markdown-body .table-search:focus-visible{border-color:var(--focus-outlineColor);outline:1px solid var(--focus-outlineColor);outline-offset:-2px}.markdown-body .table-count{font-size:14px;color:var(--fgColor-muted);white-space:nowrap}@supports selector(:nth-child(2n of a)){.markdown-body table tr:nth-child(2n){background-color:var(--bgColor-default)}.markdown-body table tr:nth-child(2n of:not([hidden])){background-color:var(--bgColor-muted)}}.markdown-body table tbody:not(tbody:not([hidden])~tbody){border-top:none}.markdown-body .table-filters-button{display:inline-flex;gap:var(--base-size-4);align-items:center;height:32px;padding:0 var(--base-size-8) 0 12px;font-size:14px;font-weight:var(--base-text-weight-medium, 500);line-height:20px;color:var(--fgColor-default);white-space:nowrap;cursor:pointer;background-color:var(--bgColor-muted);border:1px solid var(--borderColor-default);border-radius:6px}.markdown-body .table-filters-button:after{content:"";width:16px;height:16px;background-color:var(--fgColor-muted);mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z'/%3E%3C/svg%3E") center / contain no-repeat}.markdown-body .table-filters-button[aria-expanded=true]:after{transform:rotate(180deg)}.markdown-body .table-filters-button:hover{background-image:linear-gradient(var(--bgColor-neutral-muted),var(--bgColor-neutral-muted))}.markdown-body .table-filters-button:focus-visible{outline:2px solid var(--focus-outlineColor);outline-offset:-2px}.markdown-body table>thead>tr.table-filters:not([hidden]){background-color:var(--bgColor-muted)}.markdown-body .table-filters :is(input,select){box-sizing:border-box;width:100%;min-width:6em;height:28px;padding:3px var(--base-size-8);margin:0;font-family:inherit;font-size:14px;font-weight:var(--base-text-weight-normal, 400);line-height:20px;color:var(--fgColor-default);background-color:var(--bgColor-default);border:1px solid var(--borderColor-default);border-radius:6px}.markdown-body .table-filters :is(input,select):focus-visible{border-color:var(--focus-outlineColor);outline:1px solid var(--focus-outlineColor);outline-offset:-2px}.markdown-body .code-highlighted,.markdown-body .coderef-off:target{background-color:var(--bgColor-attention-muted)}
+/*! Alert icons from Octicons (c) GitHub Inc., MIT. See LICENSE. */
+/*! Label icons from Octicons (c) GitHub Inc., MIT. See LICENSE. */
+</style>
+<style id="timestamps-decided">
+/* ===================================================================
+ * "Decided": src/css/org-timestamps.css as answered (Q10 A). Today's
+ * .markdown-body .timestamp { color: var(--fgColor-muted) } moves here
+ * from org-labels.css unchanged; the bundle above still holds it.
+ * The :where() prefix adds no weight, so each selector has the
+ * specificity it would ship with. Every colour is an upstream variable.
+ * The icons are 16px Octicons 19.43.0 (calendar, clock, check, sync),
+ * drawn as masks in currentColor, as the state badges are.
+ * =================================================================== */
+
+/* Q9 A: a date that JS formatted reads as words, in the body colour. Org's
+ * raw text, with JS off or where JS cannot parse it (a diary timestamp),
+ * keeps the muted rule. Q13 A: one date never breaks across lines. */
+:where(html[data-look=decided]) .markdown-body .timestamp.timestamp-formatted {
+  color: var(--fgColor-default);
+  white-space: nowrap;
+}
+
+/* Q13 A: a range, or a same-day time span, may break only after its dash.
+ * JS writes its two halves as unbreakable parts, with a break opportunity
+ * after the dash. */
+:where(html[data-look=decided]) .markdown-body .timestamp.timestamp-range {
+  white-space: normal;
+}
+
+:where(html[data-look=decided]) .markdown-body .timestamp-part {
+  white-space: nowrap;
+}
+
+/* Q8 C: a repeater is GitHub's sync icon and the interval in the reader's
+ * short unit, 1 wk. */
+:where(html[data-look=decided]) .markdown-body .timestamp-repeat {
+  white-space: nowrap;
+}
+
+:where(html[data-look=decided]) .markdown-body .timestamp-repeat::before {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--base-size-4);
+  vertical-align: text-bottom;
+  content: "";
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Q12 A: a screen reader hears "repeats every 1 week" in place of the icon
+ * and the short unit. The clip pattern, as .code-status and h2.footnotes. */
+:where(html[data-look=decided]) .markdown-body .timestamp-repeat-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Q4 B, Q11 A: the planning line is GitHub's issue meta line, found by its
+ * shape. 14px and muted as a whole, the date too. Its -8px top margin
+ * collapses with the heading's 16px bottom margin, so it sits 8px under the
+ * heading (under the rule of an h1 or h2); the next paragraph keeps its
+ * 16px gap. CSS alone draws this, so it holds with JS off. */
+:where(html[data-look=decided]) .markdown-body p:has(> .timestamp-wrapper > .timestamp-kwd) {
+  margin-top: calc(var(--base-size-8) - var(--base-size-16));
+  font-size: 14px;
+  color: var(--fgColor-muted);
+}
+
+:where(html[data-look=decided]) .markdown-body p:has(> .timestamp-wrapper > .timestamp-kwd) :is(.timestamp, .timestamp-kwd) {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* Items are joined by middots. The space after each middot is the line's
+ * only break opportunity, once JS has made the space between a keyword and
+ * its date a no-break space, so each item stays whole (Q11 A). */
+:where(html[data-look=decided]) .markdown-body .timestamp-wrapper > .timestamp:has(+ .timestamp-kwd)::after {
+  content: " \00b7";
+}
+
+/* Q7 B: JS reads each planning keyword, adds its class and writes the word;
+ * the class gives the icon. CLOCK: gets no class, so it stays as Org writes
+ * it, in the meta line's muted style. */
+:where(html[data-look=decided]) .markdown-body .timestamp-kwd.timestamp-deadline {
+  --org-kwd-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z'/%3E%3C/svg%3E");
+}
+
+:where(html[data-look=decided]) .markdown-body .timestamp-kwd.timestamp-scheduled {
+  --org-kwd-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z'/%3E%3C/svg%3E");
+}
+
+:where(html[data-look=decided]) .markdown-body .timestamp-kwd.timestamp-closed {
+  --org-kwd-icon: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z'/%3E%3C/svg%3E");
+}
+
+:where(html[data-look=decided]) .markdown-body .timestamp-kwd:is(.timestamp-deadline, .timestamp-scheduled, .timestamp-closed)::before {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--base-size-4);
+  vertical-align: text-bottom;
+  content: "";
+  background-color: currentColor;
+  -webkit-mask: var(--org-kwd-icon) center / contain no-repeat;
+  mask: var(--org-kwd-icon) center / contain no-repeat;
+}
+</style>
+<style id="prototype-chrome">
+/* ===== Prototype chrome: the control strip, the page frames and the note
+ * between them. None of this is part of the design. ===== */
+html[data-theme=light] {
+  --pb-bg: #f3f4f6; --pb-fg: #1f2328; --pb-mute: #59636e; --pb-line: #d0d7de;
+  --pb-btn: #ffffff; --pb-on: #1f2328; --pb-on-fg: #ffffff; --pb-hl: #bc4c00;
+  --pb-stage: #e4e7eb;
+}
+html[data-theme=dark] {
+  --pb-bg: #1b1f26; --pb-fg: #e6edf3; --pb-mute: #9198a1; --pb-line: #3d444d;
+  --pb-btn: #0d1117; --pb-on: #e6edf3; --pb-on-fg: #0d1117; --pb-hl: #f0883e;
+  --pb-stage: #010409;
+}
+body { background: var(--pb-stage); }
+#proto-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 8px 16px 7px;
+  font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  color: var(--pb-fg);
+  background: var(--pb-bg);
+  border-bottom: 1px solid var(--pb-line);
+  box-shadow: 0 1px 4px rgb(0 0 0 / .08);
+}
+#proto-bar .pb-row { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+#proto-bar .pb-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#proto-bar .pb-q { font-weight: 600; white-space: nowrap; }
+#proto-bar .pb-seg { display: inline-flex; overflow: hidden; background: var(--pb-btn); border: 1px solid var(--pb-line); border-radius: 6px; }
+#proto-bar .pb-seg button {
+  padding: 3px 9px; font: inherit; color: inherit; white-space: nowrap; cursor: pointer;
+  background: none; border: 0; border-left: 1px solid var(--pb-line);
+}
+#proto-bar .pb-seg button:first-child { border-left: 0; }
+#proto-bar .pb-seg button:hover { background: color-mix(in srgb, var(--pb-on) 8%, transparent); }
+#proto-bar .pb-seg button[aria-checked=true] { color: var(--pb-on-fg); background: var(--pb-on); }
+#proto-bar .pb-seg:has(button:disabled) { cursor: default; opacity: .45; }
+#proto-bar .pb-seg button:disabled { cursor: default; }
+#proto-bar .pb-seg button:focus-visible, #proto-bar input:focus-visible, #proto-bar #pb-toggle:focus-visible { outline: 2px solid var(--pb-hl); outline-offset: 1px; }
+#proto-bar label.pb-check { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; cursor: pointer; }
+#proto-bar label.pb-check:has(input:disabled) { cursor: default; opacity: .45; }
+#proto-bar input { margin: 0; accent-color: var(--pb-hl); }
+#proto-bar .pb-sep { width: 1px; height: 18px; background: var(--pb-line); }
+#proto-bar .pb-note { margin: 7px 0 0; color: var(--pb-mute); }
+#proto-bar .pb-note b { font-weight: 600; color: var(--pb-fg); }
+#proto-bar .pb-note code, .proto-divider code { padding: 0 3px; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: color-mix(in srgb, var(--pb-on) 8%, transparent); border-radius: 3px; }
+#pb-toggle {
+  margin-left: auto; padding: 3px 9px; font: inherit; color: inherit; cursor: pointer;
+  background: var(--pb-btn); border: 1px solid var(--pb-line); border-radius: 6px;
+}
+html[data-bar=min] #proto-bar { position: fixed; top: 8px; right: 8px; padding: 0; background: none; border: 0; box-shadow: none; }
+html[data-bar=min] #proto-bar > :not(.pb-row:first-child), html[data-bar=min] #proto-bar .pb-row:first-child > :not(#pb-toggle) { display: none; }
+
+/* The page frames: each a container, so the theme's width breakpoints answer
+ * the width switch, and each clips the theme's 100vmax background shadow.
+ * Desktop is 1280px, scaled down to fit a narrower window. */
+#proto-stage { padding: 0 0 40px; }
+.proto-page { container: page / inline-size; margin: 0 auto; overflow: clip; }
+html[data-width=desktop] .proto-page { width: 1280px; zoom: var(--proto-zoom, 1); }
+html[data-width=phone] #proto-stage { padding: 20px 0 40px; }
+html[data-width=phone] .proto-page { width: 390px; border-radius: 12px; outline: 1px solid var(--pb-line); }
+html .markdown-body > nav[role=doc-toc]:first-of-type { top: calc(var(--proto-bar-h, 0px) / var(--proto-zoom, 1)); }
+html .markdown-body :is(h2, h3, h4, h5, h6)[id] { scroll-margin-top: calc(var(--proto-bar-h, 0px) / var(--proto-zoom, 1) + 12px); }
+
+.proto-divider {
+  box-sizing: border-box;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 16px;
+  font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  color: var(--pb-mute);
+  text-align: center;
+}
+.proto-divider b { font-weight: 600; color: var(--pb-fg); }
+</style>
+</head>
+<body>
+<div id="proto-bar" role="region" aria-label="Prototype controls">
+  <div class="pb-row">
+    <div class="pb-group">
+      <span class="pb-q">Timestamps</span>
+      <div class="pb-seg" role="radiogroup" aria-label="Timestamps" data-key="look">
+        <button type="button" role="radio" data-v="current" title="Today's theme as built, dist/github.css and dist/github.js: every timestamp is Org's own text, only muted, and a planning line is a plain paragraph">Current</button>
+        <button type="button" role="radio" data-v="decided" title="The design as answered, Q1 to Q15">Decided</button>
+      </div>
+      <label class="pb-check" id="pb-jsoff"><input type="checkbox" data-key="jsoff" /><span>JS off</span></label>
+    </div>
+    <span class="pb-sep"></span>
+    <div class="pb-group">
+      <span class="pb-q">Locale</span>
+      <div class="pb-seg" role="radiogroup" aria-label="Locale" data-key="locale">
+        <button type="button" role="radio" data-v="en-AU" title="Q14 B: the locale that the tests and README screenshots pin. Dates follow the reader's browser locale (Q3 D): the shipped script names none, so Intl uses the browser's; this switch stands in for three readers">en-AU</button>
+        <button type="button" role="radio" data-v="en-US" title="A reader in the US: dates follow the browser locale (Q3 D)">en-US</button>
+        <button type="button" role="radio" data-v="de-DE" title="A reader in Germany: the dates and the repeat unit follow the locale (Q3 D, Q8 C), while the theme's own words, Due, Scheduled, Closed and the hidden 'repeats every', stay English (Q7 B, Q12 A)">de-DE</button>
+      </div>
+    </div>
+    <span class="pb-sep"></span>
+    <div class="pb-group">
+      <span class="pb-q">Theme</span>
+      <div class="pb-seg" role="radiogroup" aria-label="Theme" data-key="theme">
+        <button type="button" role="radio" data-v="light">Light</button>
+        <button type="button" role="radio" data-v="dark">Dark</button>
+      </div>
+    </div>
+    <div class="pb-group">
+      <span class="pb-q">Width</span>
+      <div class="pb-seg" role="radiogroup" aria-label="Width" data-key="width">
+        <button type="button" role="radio" data-v="desktop" title="1280px, scaled down to fit this pane when it is narrower; the sidebar ToC shows from 1012px">Desktop 1280</button>
+        <button type="button" role="radio" data-v="window" title="The pane's own width">Window</button>
+        <button type="button" role="radio" data-v="phone" title="390px: the meta line wraps between its items, never inside one (Q11 A); a date never breaks, and a range breaks only after its dash (Q13 A)">Phone 390</button>
+      </div>
+    </div>
+    <button type="button" id="pb-toggle" aria-expanded="true">Hide controls</button>
+  </div>
+  <p class="pb-note" id="pb-note" aria-live="polite"></p>
+</div>
+
+<div id="proto-stage">
+<div class="proto-page" id="page-labels">
+<div id="content" class="markdown-body">
+<header>
+<h1 class="title">Labels</h1>
+</header><nav id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org1a061ff"><span class="todo TODO">TODO</span> <span class="priority">[A]</span> Replace the handrail on the north span&nbsp;&nbsp;&nbsp<span class="tag"><span class="safety">safety</span>&nbsp;<span class="steel">steel</span></span></a>
+<ul>
+<li><a href="#org2970e53"><span class="todo TODO">TODO</span> <span class="priority">[B]</span> Measure the posts for the new rail&nbsp;&nbsp;&nbsp<span class="tag"><span class="survey">survey</span></span></a>
+<ul>
+<li><a href="#orgf5604fa"><span class="todo TODO">TODO</span> <span class="priority">[C]</span> Check the bolt holes on post 7&nbsp;&nbsp;&nbsp<span class="tag"><span class="steel">steel</span></span></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a href="#orge50238c"><span class="todo NEXT">NEXT</span> <span class="priority">[B]</span> Repaint the deck markings&nbsp;&nbsp;&nbsp<span class="tag"><span class="paint">paint</span></span></a></li>
+<li><a href="#orgacf4838"><span class="done DONE">DONE</span> Clear the drains before the wet season&nbsp;&nbsp;&nbsp<span class="tag"><span class="drainage">drainage</span></span></a></li>
+<li><a href="#org974ad9a"><span class="done CANCELLED">CANCELLED</span> <span class="priority">[C]</span> Move the bench to the east landing</a></li>
+</ul>
+</div>
+</nav>
+<p>
+TODO keywords look like GitHub's Open and Closed badges, priorities and tags
+look like its labels, and timestamps are muted. The footbridge on this page is
+invented, and so is the team that looks after it.
+</p>
+<div id="outline-container-org1a061ff" class="outline-2">
+<h2 id="org1a061ff"><span class="todo TODO">TODO</span> <span class="priority">[A]</span> Replace the handrail on the north span&nbsp;&nbsp;&nbsp<span class="tag"><span class="safety">safety</span>&nbsp;<span class="steel">steel</span></span></h2>
+<div class="outline-text-2" id="text-org1a061ff">
+<p><span class="timestamp-wrapper"><span class="timestamp-kwd">DEADLINE:</span> <time class="timestamp" datetime="2026-04-03">&lt;2026-04-03 Fri&gt; </time> <span class="timestamp-kwd">SCHEDULED:</span> <time class="timestamp" datetime="2026-03-23">&lt;2026-03-23 Mon&gt;</time></span></p>
+
+<p>
+The order went in on <span class="timestamp-wrapper"><time class="timestamp" datetime="2026-03-02">[2026-03-02 Mon]</time></span>, and the steel arrives on
+<span class="timestamp-wrapper"><time class="timestamp" datetime="2026-03-20T09:00:00">&lt;2026-03-20 Fri 09:00&gt;</time></span>.
+</p>
+</div>
+<div id="outline-container-org2970e53" class="outline-3">
+<h3 id="org2970e53"><span class="todo TODO">TODO</span> <span class="priority">[B]</span> Measure the posts for the new rail&nbsp;&nbsp;&nbsp<span class="tag"><span class="survey">survey</span></span></h3>
+<div class="outline-text-3" id="text-org2970e53">
+<p>
+The old posts lean by up to 15 mm, so each bracket is cut to fit its post.
+</p>
+</div>
+<div id="outline-container-orgf5604fa" class="outline-4">
+<h4 id="orgf5604fa"><span class="todo TODO">TODO</span> <span class="priority">[C]</span> Check the bolt holes on post 7&nbsp;&nbsp;&nbsp<span class="tag"><span class="steel">steel</span></span></h4>
+<div class="outline-text-4" id="text-orgf5604fa">
+<p><span class="timestamp-wrapper"><span class="timestamp-kwd">SCHEDULED:</span> <time class="timestamp" datetime="2026-03-18">&lt;2026-03-18 Wed&gt;</time></span></p>
+
+<p>
+Two of the holes have rusted out of round. If the base plate has room, drill
+new ones beside them.
+</p>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orge50238c" class="outline-2">
+<h2 id="orge50238c"><span class="todo NEXT">NEXT</span> <span class="priority">[B]</span> Repaint the deck markings&nbsp;&nbsp;&nbsp<span class="tag"><span class="paint">paint</span></span></h2>
+<div class="outline-text-2" id="text-orge50238c">
+<p>
+The paint needs two dry days in a row, from <span class="timestamp-wrapper"><time class="timestamp" datetime="2026-03-25">&lt;2026-03-25 Wed&gt;&ndash;&lt;2026-03-26 Thu&gt;</time></span>.
+</p>
+</div>
+</div>
+<div id="outline-container-orgacf4838" class="outline-2">
+<h2 id="orgacf4838"><span class="done DONE">DONE</span> Clear the drains before the wet season&nbsp;&nbsp;&nbsp<span class="tag"><span class="drainage">drainage</span></span></h2>
+<div class="outline-text-2" id="text-orgacf4838">
+<p><span class="timestamp-wrapper"><span class="timestamp-kwd">CLOSED:</span> <time class="timestamp" datetime="2026-02-27T16:30:00">[2026-02-27 Fri 16:30]</time></span></p>
+</div>
+</div>
+<div id="outline-container-org974ad9a" class="outline-2">
+<h2 id="org974ad9a"><span class="done CANCELLED">CANCELLED</span> <span class="priority">[C]</span> Move the bench to the east landing</h2>
+<div class="outline-text-2" id="text-org974ad9a">
+<p>
+The landing is too narrow for the bench and a pram to pass.
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<p class="validation"><a href="#validate">Validate</a></p>
+</div>
+</div>
+
+<div class="proto-divider" role="note">
+<b>Next page:</b> <code>out/samples/timestamps.html</code>, which a future <code>samples/timestamps.org</code> would export (Q10 A).
+It does not exist yet; under Current it shows how today's theme draws the same markup.
+</div>
+
+<div class="proto-page" id="page-timestamps">
+<div id="content-timestamps" class="markdown-body">
+<header>
+<h1 class="title">Timestamps</h1>
+</header><p>
+Dates show in the reader's own language, and the line under a heading says
+when its work is due, scheduled or closed. Point at a date to see it as Org
+wrote it. Saltmarsh and its tide stations are invented.
+</p>
+<div id="outline-container-org3b7e2a1" class="outline-2">
+<h2 id="org3b7e2a1"><span class="todo TODO">TODO</span> Read the tide gauges</h2>
+<div class="outline-text-2" id="text-org3b7e2a1">
+<p><span class="timestamp-wrapper"><span class="timestamp-kwd">DEADLINE:</span> <time class="timestamp" datetime="2026-04-03">&lt;2026-04-03 Fri +1w -3d&gt; </time> <span class="timestamp-kwd">SCHEDULED:</span> <time class="timestamp" datetime="2026-03-23T09:00:00">&lt;2026-03-23 Mon 09:00-10:30&gt;</time></span></p>
+
+<p>
+The boat is booked for <span class="timestamp-wrapper"><time class="timestamp" datetime="2026-03-25T09:00:00">&lt;2026-03-25 Wed 09:00-11:00&gt;</time></span>, and the harbour board
+meets on the second Thursday of each month, <span class="timestamp-wrapper"><time class="timestamp" datetime="-001-11-30">&lt;%%(diary-float t 4 2)&gt;</time></span>.
+</p>
+</div>
+</div>
+<div id="outline-container-org8c2d5f4" class="outline-2">
+<h2 id="org8c2d5f4"><span class="done DONE">DONE</span> Replace the gauge at Gull Point</h2>
+<div class="outline-text-2" id="text-org8c2d5f4">
+<p><span class="timestamp-wrapper"><span class="timestamp-kwd">CLOSED:</span> <time class="timestamp" datetime="2026-02-27T16:30:00">[2026-02-27 Fri 16:30] </time> <span class="timestamp-kwd">DEADLINE:</span> <time class="timestamp" datetime="2026-02-28">&lt;2026-02-28 Sat&gt; </time> <span class="timestamp-kwd">SCHEDULED:</span> <time class="timestamp" datetime="2026-02-20">&lt;2026-02-20 Fri&gt;</time></span></p>
+
+<p>
+The old gauge had drifted by 40 mm after the storm, so it was replaced, not
+reset.
+</p>
+</div>
+</div>
+<div id="outline-container-org5e91c07" class="outline-2">
+<h2 id="org5e91c07">Stations</h2>
+<div class="outline-text-2" id="text-org5e91c07">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Station</th>
+<th scope="col" class="org-left">Coast</th>
+<th scope="col" class="org-right">Range (m)</th>
+<th scope="col" class="org-right">Lowest tide (m)</th>
+<th scope="col" class="org-right">Records</th>
+<th scope="col" class="org-right">Since</th>
+<th scope="col" class="org-left">Last visit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">North Spit</td>
+<td class="org-left">North</td>
+<td class="org-right">2.4</td>
+<td class="org-right">-0.3</td>
+<td class="org-right">1200</td>
+<td class="org-right">2019-04-02</td>
+<td class="org-left"><span class="timestamp-wrapper"><time class="timestamp" datetime="2026-01-20">&lt;2026-01-20 Tue&gt;</time></span></td>
+</tr>
+
+<tr>
+<td class="org-left">Gull Point</td>
+<td class="org-left">North</td>
+<td class="org-right">10.1</td>
+<td class="org-right">0.2</td>
+<td class="org-right">9</td>
+<td class="org-right">2025-11-30</td>
+<td class="org-left"><span class="timestamp-wrapper"><time class="timestamp" datetime="2026-03-05">[2026-03-05 Thu]</time></span></td>
+</tr>
+
+<tr>
+<td class="org-left">Heron Creek</td>
+<td class="org-left">North</td>
+<td class="org-right">3.75</td>
+<td class="org-right">-0.45</td>
+<td class="org-right">100</td>
+<td class="org-right">2021-01-15</td>
+<td class="org-left"><span class="timestamp-wrapper"><time class="timestamp" datetime="2026-02-11T09:30:00">&lt;2026-02-11 Wed 09:30&gt;</time></span></td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+<td class="org-left">Saltings Quay</td>
+<td class="org-left">South</td>
+<td class="org-right">1.2</td>
+<td class="org-right">-0.1</td>
+<td class="org-right">45</td>
+<td class="org-right">2023-06-09</td>
+<td class="org-left"><span class="timestamp-wrapper"><time class="timestamp" datetime="2025-12-08">&lt;2025-12-08 Mon&gt;</time></span></td>
+</tr>
+
+<tr>
+<td class="org-left">Mudflat End</td>
+<td class="org-left">South</td>
+<td class="org-right">0.85</td>
+<td class="org-right">0.05</td>
+<td class="org-right">3000</td>
+<td class="org-right">2018-09-21</td>
+<td class="org-left"><span class="timestamp-wrapper"><time class="timestamp" datetime="2026-03-30">[2026-03-30 Mon]</time></span></td>
+</tr>
+
+<tr>
+<td class="org-left">Cormorant Rock</td>
+<td class="org-left">South</td>
+<td class="org-right">4.6</td>
+<td class="org-right">-0.6</td>
+<td class="org-right">12</td>
+<td class="org-right">2024-02-28</td>
+<td class="org-left"><span class="timestamp-wrapper"><time class="timestamp" datetime="2026-01-09">[2026-01-09 Fri]</time></span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<p class="validation"><a href="#validate">Validate</a></p>
+</div>
+</div>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const bar = document.getElementById('proto-bar');
+  const stage = document.getElementById('proto-stage');
+  const note = document.getElementById('pb-note');
+  const labelsPage = document.getElementById('page-labels');
+  const labels = document.getElementById('content');
+  const contents = [...stage.querySelectorAll('.proto-page > .markdown-body')];
+  const pristine = contents.map((content) => content.innerHTML);
+
+  let dark = false;
+  try { dark = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { /* default light */ }
+  // Q14 B: en-AU is the default locale.
+  const S = { look: 'decided', jsoff: false, locale: 'en-AU', theme: dark ? 'dark' : 'light', width: 'desktop', bar: 'full' };
+
+  let pinned = null;
+
+  // ===================================================================
+  // Today's dist/github.js: the parts these pages meet.
+  // ===================================================================
+
+  // labels.js: a priority's level as a class, and the bare value as its text.
+  function gradePriorities(content) {
+    for (const priority of content.querySelectorAll('span.priority')) {
+      const m = /^\[(.+)\]$/.exec(priority.textContent.trim());
+      if (!m) continue;
+      priority.classList.add('priority-' + m[1]);
+      priority.textContent = m[1];
+    }
+  }
+
+  // sort.js, with sortable-tablesort's accessibility add-on: every table with
+  // a header row sorts; a cell that holds a timestamp sorts by its datetime,
+  // which the decided rewrite keeps.
+  function sortLabel(th) {
+    const now = th.getAttribute('aria-sort');
+    const next = now === 'ascending' ? 'descending' : 'ascending';
+    th.setAttribute('aria-label', 'Click to sort table by ' + th.textContent + ' in ' + next + ' order');
+  }
+
+  function makeSortable(content) {
+    for (const table of content.querySelectorAll('table')) {
+      if (!table.tHead || !table.tHead.rows.length || table.classList.contains('plain')) continue;
+      table.classList.add('sortable', 'asc');
+      for (const cell of table.tHead.querySelectorAll('tr:not(:first-child) > th')) {
+        cell.classList.add('no-sort');
+        cell.tabIndex = -1;
+      }
+      for (const time of table.querySelectorAll('tbody time')) {
+        const cell = time.closest('td, th');
+        if (cell.dataset.sort === undefined) cell.dataset.sort = time.dateTime;
+      }
+      for (const th of table.tHead.querySelectorAll('th:not(.no-sort)')) {
+        th.tabIndex = 0;
+        sortLabel(th);
+      }
+    }
+  }
+
+  // sortable-tablesort's sortSortable: each <tbody> sorts on its own.
+  function sortTable(table) {
+    const th = table.tHead.querySelector('th[aria-sort]');
+    if (!th) return;
+    const reverse = th.getAttribute('aria-sort') === 'ascending';
+    const index = th.cellIndex;
+    const value = (cell) => {
+      if (!cell) return '';
+      if (cell.dataset.sort !== undefined) return cell.dataset.sort;
+      const first = cell.firstChild;
+      if (first && first.nodeName === 'TIME') return first.dateTime;
+      return (cell.textContent || '').trim();
+    };
+    for (const body of [...table.tBodies]) {
+      const rows = [...body.rows];
+      rows.sort((a, b) => {
+        const x = value(b.cells[index]);
+        const y = value(a.cells[index]);
+        const diff = +x - +y;
+        const order = Number.isNaN(diff) ? x.localeCompare(y) : diff;
+        return reverse ? -order : order;
+      });
+      const clone = body.cloneNode();
+      clone.append(...rows);
+      table.replaceChild(clone, body);
+    }
+  }
+
+  // sortableEventListener, installed once, as sort.js installs it.
+  document.addEventListener('click', (e) => {
+    const th = e.target.closest && e.target.closest('th');
+    if (!th) return;
+    const tr = th.parentNode;
+    const thead = tr.parentNode;
+    const table = thead.parentNode;
+    if (thead.nodeName !== 'THEAD' || !table.classList.contains('sortable') || th.classList.contains('no-sort')) return;
+    for (const cell of tr.cells) if (cell !== th) cell.removeAttribute('aria-sort');
+    const was = th.getAttribute('aria-sort');
+    th.setAttribute('aria-sort', was === 'descending' || (table.classList.contains('asc') && was !== 'ascending') ? 'ascending' : 'descending');
+    setTimeout(() => {
+      sortTable(table);
+      for (const cell of tr.cells) if (!cell.classList.contains('no-sort')) sortLabel(cell);
+    }, 1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches || !e.target.matches('table.sortable thead > tr:first-child > th:not(.no-sort)')) return;
+    e.preventDefault();
+    if (!e.repeat) e.target.click();
+  });
+
+  // ===================================================================
+  // Decided: src/js/timestamps.js as answered (Q3 D, Q5 B, Q6 A, Q7 B,
+  // Q8 C, Q12 A, Q13 A). The shipped module passes no locale, so Intl
+  // uses the reader's browser locale; here the Locale switch names one.
+  // ===================================================================
+
+  const units = { h: 'hour', d: 'day', w: 'week', m: 'month', y: 'year' };
+  // One Org timestamp: date, optional day name, optional time and end time
+  // (09:00-11:00), then any repeater (+1w, ++1w, .+1w) and warning period
+  // (-3d, --3d). A diary timestamp, <%%(...)>, does not match.
+  const stamp = /^[<[](\d{4})-(\d\d)-(\d\d)(?: [^\s\d.+\->\]][^\s>\]]*)?(?: (\d\d?):(\d\d)(?:-(\d\d?):(\d\d))?)?((?: (?:[.+]?\+|--?)\d+[hdwmy])*)[>\]]$/;
+
+  // The datetime attribute holds only the start, so the text is parsed.
+  // A range is two timestamps joined by the en dash that ox-html writes.
+  function parseTimestamp(text) {
+    const halves = text.split('\u2013');
+    if (halves.length > 2) return null;
+    const found = halves.map((half) => stamp.exec(half));
+    if (!found.every(Boolean)) return null;
+    const [a, b] = found;
+    // Never a time zone: the parts are read as UTC and formatted in UTC.
+    const at = (m, hour, minute) => new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(hour || 0), +(minute || 0)));
+    const repeat = /[.+]?\+(\d+)([hdwmy])/.exec(a[8]);
+    return {
+      start: at(a, a[4], a[5]),
+      end: b ? at(b, b[4], b[5]) : a[6] ? at(a, a[6], a[7]) : null,
+      timed: Boolean(a[4] || (b && b[4])),
+      repeat: repeat && { count: +repeat[1], unit: units[repeat[2]] },
+    };
+  }
+
+  function span(className, text) {
+    const element = document.createElement('span');
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function formatTimestamps(content, locale) {
+    const date = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' };
+    const dateOnly = new Intl.DateTimeFormat(locale, date);
+    const withTime = new Intl.DateTimeFormat(locale, { ...date, hour: 'numeric', minute: '2-digit' });
+    const join = (parts) => parts.map((part) => part.value).join('');
+    for (const time of content.querySelectorAll('time.timestamp')) {
+      const org = time.textContent.trim();
+      const parsed = parseTimestamp(org);
+      if (!parsed) continue;
+      const format = parsed.timed ? withTime : dateOnly;
+      const nodes = [];
+      if (parsed.end) {
+        // Q13 A: the halves never break; the line may break after the dash.
+        const parts = format.formatRangeToParts(parsed.start, parsed.end);
+        const split = parts.findIndex((part) => part.source === 'endRange');
+        if (split < 0) {
+          nodes.push(join(parts));
+        } else {
+          const [, head, gap] = /^([^]*?)(\s*)$/.exec(join(parts.slice(0, split)));
+          nodes.push(span('timestamp-part', head), gap, document.createElement('wbr'), span('timestamp-part', join(parts.slice(split))));
+          time.classList.add('timestamp-range');
+        }
+      } else {
+        nodes.push(format.format(parsed.start));
+      }
+      if (parsed.repeat) {
+        // Q8 C, Q12 A: seen as the icon and 1 wk, heard as "repeats every 1 week".
+        const { count, unit } = parsed.repeat;
+        const seen = span('', new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(count));
+        seen.setAttribute('aria-hidden', 'true');
+        const repeat = span('timestamp-repeat');
+        repeat.append(span('timestamp-repeat-text', 'repeats every ' + new Intl.NumberFormat('en', { style: 'unit', unit, unitDisplay: 'long' }).format(count)), seen);
+        nodes.push(' ', repeat);
+      }
+      time.replaceChildren(...nodes);
+      time.title = org;
+      time.classList.add('timestamp-formatted');
+    }
+  }
+
+  // Q4 B, Q7 B: each planning keyword gets a class for its icon and GitHub's
+  // word. CLOCK: is left as Org writes it.
+  const planning = { 'DEADLINE:': ['deadline', 'Due'], 'SCHEDULED:': ['scheduled', 'Scheduled'], 'CLOSED:': ['closed', 'Closed'] };
+
+  function planningKeywords(content) {
+    for (const keyword of content.querySelectorAll('.timestamp-kwd')) {
+      const found = planning[keyword.textContent.trim()];
+      if (!found) continue;
+      keyword.classList.add('timestamp-' + found[0]);
+      keyword.textContent = found[1];
+      // Q11 A: an item (icon, word, date) never breaks.
+      const gap = keyword.nextSibling;
+      if (gap && gap.nodeType === Node.TEXT_NODE) gap.data = '\u00a0';
+    }
+  }
+
+  // ===================================================================
+  // Prototype controls.
+  // ===================================================================
+
+  function describe() {
+    if (S.look === 'current') {
+      return '<b>Current</b>: today\'s theme as built, <code>dist/github.css</code> and <code>dist/github.js</code>. ' +
+        'Every timestamp is Org\'s own text, brackets and all, only muted. A planning line is a plain paragraph ' +
+        '16px under its heading, its keyword in the body colour. Today\'s JS grades the priorities and sorts the ' +
+        'Stations table, and leaves timestamps alone.';
+    }
+    if (S.jsoff) {
+      return '<b>JS off</b>, the CSS fallback, which every page also shows until the deferred script runs: ' +
+        'Org\'s text stays, muted (Q3 D, Q9 A). The planning line is still the muted 14px meta line, 8px under ' +
+        'its heading (Q4 B, Q11 A), with Org\'s own <code>DEADLINE:</code>, <code>SCHEDULED:</code> and ' +
+        '<code>CLOSED:</code>, middots and no icons. Priorities keep their brackets, and the table does not sort.';
+    }
+    return '<b>Decided</b>, for a reader whose browser is set to <code>' + S.locale + '</code> (Q3 D; the tests and ' +
+      'README pin en-AU, Q14 B). Intl writes each date with its weekday (Q6 A), in the body colour (Q9 A); ' +
+      'one date never breaks, a range only after its dash (Q13 A). Point at a date for Org\'s own text (Q5 B). ' +
+      'A repeater is the sync icon and a short unit, heard as "repeats every 1 week", and the warning period is ' +
+      'dropped (Q8 C, Q12 A). The planning line is GitHub\'s meta line, 8px under its heading: Due, Scheduled ' +
+      'and Closed with their icons, joined by middots (Q4 B, Q7 B, Q11 A). The diary timestamp stays as Org ' +
+      'wrote it, muted. Click Last visit: the table still sorts by date.';
+  }
+
+  function markToc() {
+    const links = [...labels.querySelectorAll('nav[role=doc-toc] a[href^="#"]')];
+    const heads = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean);
+    if (!heads.length) return;
+    const barH = S.bar === 'full' ? bar.offsetHeight : 0;
+    const line = barH + (innerHeight - barH) * 0.25;
+    let current = heads[0];
+    for (const h of heads) if (h.getBoundingClientRect().top <= line) current = h;
+    if (scrollY > 0 && labelsPage.getBoundingClientRect().bottom <= innerHeight + 2) current = heads[heads.length - 1];
+    // As toc.js does, a clicked link keeps its mark until the reader scrolls.
+    if (pinned) current = document.getElementById(pinned) || current;
+    for (const a of links) {
+      if (a.hash === '#' + current.id) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    }
+  }
+
+  function fit() {
+    const barH = S.bar === 'full' ? bar.offsetHeight : 0;
+    const zoom = S.width === 'desktop' ? Math.min(1, stage.clientWidth / 1280) : 1;
+    root.style.setProperty('--proto-zoom', String(zoom));
+    root.style.setProperty('--proto-bar-h', barH + 'px');
+  }
+
+  function apply() {
+    contents.forEach((content, i) => { content.innerHTML = pristine[i]; });
+    // Today's JS runs in Current whatever the checkbox says: it does not
+    // touch timestamps, so JS off is a switch of the design only.
+    const js = S.look === 'current' || !S.jsoff;
+    for (const content of contents) {
+      if (S.look === 'decided' && !S.jsoff) {
+        formatTimestamps(content, S.locale);
+        planningKeywords(content);
+      }
+      if (js) {
+        gradePriorities(content);
+        makeSortable(content);
+      }
+    }
+
+    root.dataset.look = S.look;
+    root.dataset.theme = S.theme;
+    root.dataset.width = S.width;
+    root.dataset.bar = S.bar;
+
+    const localeOff = S.look === 'current' || S.jsoff;
+    for (const seg of bar.querySelectorAll('.pb-seg[data-key]')) {
+      for (const b of seg.querySelectorAll('button')) {
+        b.setAttribute('aria-checked', String(b.dataset.v === S[seg.dataset.key]));
+        if (seg.dataset.key === 'locale') b.disabled = localeOff;
+      }
+    }
+    bar.querySelector('.pb-seg[data-key=locale]').title = localeOff
+      ? (S.look === 'current'
+        ? 'Today\'s theme shows Org\'s own text, so the locale changes nothing'
+        : 'With JS off, dates stay as Org wrote them, so the locale changes nothing')
+      : '';
+    const jsoff = bar.querySelector('input[data-key=jsoff]');
+    jsoff.checked = S.jsoff;
+    jsoff.disabled = S.look === 'current';
+    document.getElementById('pb-jsoff').title = S.look === 'current'
+      ? 'Today\'s JS does not touch timestamps, so Current shows them the same either way'
+      : 'The CSS-only fallback (Q3 D, Q4 B, Q9 A): the page with no JS, or for a moment before the deferred script runs. Org\'s text stays, muted; the planning line is still the muted 14px meta line, with Org\'s keywords and no icons';
+    const toggle = document.getElementById('pb-toggle');
+    toggle.textContent = S.bar === 'full' ? 'Hide controls' : 'Show controls';
+    toggle.setAttribute('aria-expanded', String(S.bar === 'full'));
+
+    note.innerHTML = describe();
+
+    fit();
+    markToc();
+  }
+
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('.pb-seg button');
+    if (b) {
+      if (b.disabled) return;
+      S[b.closest('.pb-seg').dataset.key] = b.dataset.v;
+      apply();
+    } else if (e.target.closest('#pb-toggle')) {
+      S.bar = S.bar === 'full' ? 'min' : 'full';
+      apply();
+    }
+  });
+  bar.addEventListener('change', (e) => {
+    const box = e.target.closest('input[data-key]');
+    if (!box) return;
+    S[box.dataset.key] = box.checked;
+    apply();
+  });
+  addEventListener('resize', () => { fit(); markToc(); });
+  addEventListener('scroll', markToc, { passive: true });
+  for (const ev of ['wheel', 'touchstart', 'keydown']) {
+    addEventListener(ev, () => { if (pinned) { pinned = null; markToc(); } }, { passive: true });
+  }
+  labels.addEventListener('click', (e) => {
+    const a = e.target.closest('nav[role=doc-toc] a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    const target = document.getElementById(a.hash.slice(1));
+    if (!target) return;
+    pinned = target.id;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    markToc();
+  });
+  stage.addEventListener('click', (e) => {
+    if (e.target.closest('.status a')) e.preventDefault();
+  });
+
+  apply();
+})();
+</script>
+</body>
+</html>
