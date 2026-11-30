@@ -163,6 +163,14 @@ Source blocks look like code blocks on GitHub.
   opened from a file, served over HTTPS, or served from `localhost`. A page
   served over plain HTTP from any other address has the label but no copy
   button.
+- **Code references.** A link in the text to a labelled line of a source or
+  example block, such as `[[(read)]]` for a line that ends in `(ref:read)`,
+  lights that line. While the pointer is over the link, or the link has
+  keyboard focus, the link and its line take a pale yellow background, amber
+  in dark mode. Follow the link, and the line stays lit, as a line does on
+  GitHub after a `#L12` link. That part works without JS too. Org's own
+  script for this is left out by the setup file, so the theme's JS does the
+  same work instead.
 
 ### Table of contents
 
@@ -845,6 +853,12 @@ which Chromium rendered at 1280px and 390px wide, in light and dark mode.
 - [ ] **Copy.** Point at the Python block. The label `python` and a copy button show at its top right. Click the button: it shows a tick for about two seconds. Paste into a text editor: the code from `from dataclasses import dataclass` to `return self.height > datum`, without line numbers. If no block has a copy button, the browser may not count a page opened from a file as a secure context, outside which the theme leaves the button out. Before you file a bug, run `python3 -m http.server` in `out/local/` (`py -m http.server` on Windows), open `http://localhost:8000/code.html`, and check again.
 - [ ] **Keyboard and no language.** Press Tab until a copy button has focus. The label and the button show while it has focus, and Enter copies. The block with no language has a copy button and no label.
 
+`coderefs.html`, with the browser's console open:
+
+- [ ] **Point.** Point at **the loop**. It and line 3 of the Python block take a pale yellow background, and both clear when the pointer leaves. Do the same with **1** under Labels removed, which lights line 1 of the shell block, and with **first line**, which lights the first line of the example block. The console shows no errors.
+- [ ] **Keyboard.** Click the page's title, then press Tab. **read** has focus, and it and line 2 of the Python block are lit. Press Tab again: **the loop** and line 3 are lit, and **read** and line 2 are not.
+- [ ] **Follow.** Click **next tide**. The page goes to line 4 of the Python block, which stays lit after the pointer leaves the link. Click **2** under Labels removed: line 2 of the shell block is lit, and line 4 of the Python block is not.
+
 `checkboxes.html`:
 
 - [ ] **Boxes.** Each `[X]` item shows a ticked box, each `[ ]` item an empty box, and Waders a box with a dash. In the numbered list under On the marsh, the boxes take the place of the numbers. A click on a box does not change it.
@@ -852,7 +866,7 @@ which Chromium rendered at 1280px and 390px wide, in light and dark mode.
 
 Light and dark mode, with the operating system in dark mode:
 
-- [ ] **Dark pages.** Open `readme.html`, `code.html`, `alerts.html`, `labels.html`, `checkboxes.html` and `baseline.html`, and `filters.html` with a filter row open. Each page is dark, and its text is easy to read. Code shows GitHub's dark syntax colours, alerts keep their coloured bars and icons, and labels keep their tints. The checkboxes, search box, Filters button and filters are dark too. On `baseline.html`, the footer and the UP and HOME links are faded but readable.
+- [ ] **Dark pages.** Open `readme.html`, `code.html`, `alerts.html`, `labels.html`, `checkboxes.html` and `baseline.html`, and `filters.html` with a filter row open. Each page is dark, and its text is easy to read. Code shows GitHub's dark syntax colours, alerts keep their coloured bars and icons, and labels keep their tints. The checkboxes, search box, Filters button and filters are dark too. On `baseline.html`, the footer and the UP and HOME links are faded but readable. On `coderefs.html`, a link that the pointer is over, and its line, take a dark amber background.
 - [ ] **The highlight in dark mode.** On `scrollspy.html`, scroll a little. The highlighted link has its grey background and blue bar.
 - [ ] **Switching.** With a page open, switch the operating system to light mode. The page turns light without a reload.
 

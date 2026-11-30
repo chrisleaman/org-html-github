@@ -535,8 +535,9 @@ The rejected options lost for these reasons:
     and a phone width (390px), in light and dark mode.
   - **Behaviour tests.** Playwright checks that the ToC highlight follows
     scrolling, that sorting works, that the search box, filters and number
-    comparisons work, that the copy button copies, that checkboxes are
-    swapped in, and that inline colours are stripped.
+    comparisons work, that the copy button copies, that coderef links
+    light their lines, that checkboxes are swapped in, and that inline
+    colours are stripped.
   - **Size budget.** The build fails if `dist/github.css` grows past 12 KB
     gzipped or `dist/github.js` past 6 KB gzipped. These are starting
     numbers, to adjust after the first build.
@@ -591,6 +592,27 @@ The rejected options lost for these reasons:
   the released `@1` files and deploys them to GitHub Pages, and the README
   links the demo.
 - **Q30, setup file name.** `github.setup`, at the repo root.
+- **Code references (issue #15).** A coderef link calls Org's
+  `CodeHighlightOn` and `CodeHighlightOff` from inline handlers, and
+  `html-scripts:nil` leaves those functions out, so a hover threw a
+  `ReferenceError` (see Verified facts). Three ways were weighed:
+  - **A. Define the two functions on `window`.** Org's exact behaviour, but
+    mouse only, with global names from the bundled IIFE, and two functions
+    of Org's GPL script reimplemented under their names.
+  - **B. Remove the handlers, so coderefs are plain links.** The smallest
+    change, but it drops a feature that Org users expect.
+  - **C. Remove the handlers and attach the theme's own (chosen).**
+    `coderefs.js` lights the link and its line with `.code-highlighted`
+    while the pointer is over the link or it has keyboard focus
+    (`:focus-visible`). It finds the line from the link's `href` attribute,
+    so a label with a space still names its line.
+
+  Following a link moves focus off it, so the hover or focus light goes out
+  just as the reader lands on the line. `org-coderefs.css` therefore also
+  lights `.coderef-off:target`, as GitHub lights a line after a `#L12`
+  link, and that part works without JS. The colour is
+  `--bgColor-attention-muted`, in place of the yellow of Org's default
+  style.
 - **The README's content**, as the user asked for it:
   - **Overview:** what the theme is, with a screenshot and a link to the
     demo.
@@ -641,6 +663,16 @@ Org 9.8.7, the version bundled with Emacs 31.1:
   from the setup file still applied.
 - **Default headline level.** Org's `H:3` default turns level-4 and deeper
   headlines into list items in HTML.
+
+This was checked on 2026-11-30 against Org 9.8.13 in the pinned image:
+
+- **Coderef markup.** A line labelled `(ref:NAME)` in a source or example
+  block exports as `<span id="coderef-NAME" class="coderef-off">`, and a
+  link to it, `[[(NAME)]]`, as `<a href="#coderef-NAME" class="coderef"
+  onmouseover="CodeHighlightOn(this, 'coderef-NAME');"
+  onmouseout="CodeHighlightOff(this, 'coderef-NAME');">`. The two functions
+  are in `org-html-scripts`, and the only style for `.code-highlighted` is
+  in `org-html-style-default`. A label may hold spaces, which the id keeps.
 
 These come from library research on 2026-11-29. Sizes are minified and
 gzipped:
