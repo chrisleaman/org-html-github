@@ -82,6 +82,11 @@ A file's own `#+HTML_HEAD` lines are added to the theme's lines.
 
 ### Alerts
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/alerts-dark.png">
+  <img alt="The five alerts: Note, Tip, Important, Warning and Caution. Each has its icon and its title in its own colour, and a bar of that colour on its left." src="tests/__screenshots__/features.spec.ts/alerts-light.png">
+</picture>
+
 A `note`, `tip`, `important`, `warning` or `caution` block looks like GitHub's
 alert of the same name, with its icon, its title and a coloured bar:
 
@@ -101,6 +106,11 @@ can hold anything that a section can, such as lists and code blocks. Other
 special blocks stay plain.
 
 ### Labels
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/labels-dark.png">
+  <img alt="Headings with TODO and NEXT in green badges, DONE in a purple badge and CANCELLED in a grey badge. After a badge, a priority shows as a red A, a yellow B or a grey C pill, and grey tag pills follow the title. The timestamps under the headings are muted." src="tests/__screenshots__/features.spec.ts/labels-light.png">
+</picture>
 
 A heading's TODO keyword looks like the Open and Closed badges on a GitHub
 issue: white text and an icon on a solid colour. The priority and tags after it
@@ -150,6 +160,11 @@ after the `#+SETUPFILE` line or before it: the theme's grey gives way to it
 either way.
 
 ### Code blocks
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/code-dark.png">
+  <img alt="An Emacs Lisp code block in GitHub's syntax colours. The pointer is over it, so its language, emacs-lisp, and a copy button show at its top right." src="tests/__screenshots__/features.spec.ts/code-light.png">
+</picture>
 
 Source blocks look like code blocks on GitHub.
 
@@ -206,6 +221,11 @@ Source blocks look like code blocks on GitHub.
 
 ### Table of contents
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/toc-dark.png">
+  <img alt="The top of a page on a wide screen. Its table of contents, three levels deep, is a sidebar on the left of the text." src="tests/__screenshots__/features.spec.ts/toc-light.png">
+</picture>
+
 The theme lays out the table of contents that Org exports. It lists headings
 down to level 3, because the setup file sets `toc:3`.
 
@@ -239,6 +259,11 @@ column at every width.
 ```
 
 ### Section highlight
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/section-highlight-dark.png">
+  <img alt="A page scrolled to its Locomotives section. In the sidebar, the Locomotives link has a grey background and a blue bar on its left, and the links to Rolling stock and The line, the sections that hold it, are semibold." src="tests/__screenshots__/features.spec.ts/section-highlight-light.png">
+</picture>
 
 In the sidebar, the table of contents highlights the section on screen. The
 link to that section is semibold, with a grey background and a blue bar to its
@@ -274,6 +299,11 @@ contents shows no highlight. Without JS, the table of contents is plain links.
 
 ### Sorting tables
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/sort-dark.png">
+  <img alt="A table sorted by its Records column, with an up arrow beside that header. Each of its two groups of rows sorts on its own: 9, 100 and 1200, then 12, 45 and 3000." src="tests/__screenshots__/features.spec.ts/sort-light.png">
+</picture>
+
 Click a header cell to sort a table by that column. The first click sorts in
 ascending order, and the next click reverses the order. From the keyboard,
 Tab moves to a header cell and Enter or Space sorts. An arrow beside the
@@ -304,6 +334,11 @@ filters (see [Searching tables](#searching-tables)):
 ```
 
 ### Searching tables
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/search-dark.png">
+  <img alt="A table with north typed in the search box above it. Only the four rows with North Spit in their Station cell show, and the count beside the box says 4 of 11 rows." src="tests/__screenshots__/features.spec.ts/search-light.png">
+</picture>
 
 A table with more than 10 body rows, the rows under its first horizontal
 rule, gets a search box above it. Type in the box to show only the rows that
@@ -338,6 +373,11 @@ To keep a long table without a search box or column filters, mark it
 search box.
 
 ### Column filters
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/filters-dark.png">
+  <img alt="A table with its row of filters open under the header row. The Kind dropdown is set to Rope and the Stock box holds >10, so the count says 2 of 12 rows." src="tests/__screenshots__/features.spec.ts/filters-light.png">
+</picture>
 
 A table with a search box also gets a filter for each column. Click
 **Filters**, beside the search box, to open a row of filters under the header
@@ -395,6 +435,11 @@ show what you type.
 
 ### Checkboxes
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tests/__screenshots__/features.spec.ts/checkboxes-dark.png">
+  <img alt="Task lists with ticked, empty and part-done boxes. One list has items nested under a part-done item, and a numbered list has boxes in place of its numbers. The statistics cookies in the headings, such as [1/4], show as inline code." src="tests/__screenshots__/features.spec.ts/checkboxes-light.png">
+</picture>
+
 A list item that starts with an Org checkbox shows as a GitHub task-list item:
 
 ```org
@@ -421,6 +466,9 @@ The theme's JS makes the boxes. Without JS, each item shows its checkbox as
 Org text, such as `[X]`.
 
 ### Light and dark mode
+
+<img alt="A page on a phone in light mode, with its table of contents between the title and the text." src="tests/__screenshots__/features.spec.ts/phone-light.png" width="390">
+<img alt="The same page on a phone in dark mode." src="tests/__screenshots__/features.spec.ts/phone-dark.png" width="390">
 
 The page follows the light or dark setting of the reader's operating system,
 as GitHub does. There is no toggle. Every colour in the theme comes from the

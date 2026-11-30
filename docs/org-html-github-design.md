@@ -633,7 +633,9 @@ The rejected options lost for these reasons:
     file overrides the content defaults.
   - **Features:** the extras, the ToC, tables (sorting, search, filters,
     number comparisons, `filterable` and `plain`), checkboxes, syntax colours,
-    and light and dark mode.
+    and light and dark mode. Each feature has one screenshot under its
+    heading, in light and dark mode. The screenshots are baselines of
+    `tests/features.spec.ts`, so they change with the look.
   - **Development:** only the basics: the tools needed (pnpm, just, Docker),
     `just setup` and `just test`, and a link to `docs/development.md`. That
     file holds the rest: the `just` recipes, how tests intercept the jsDelivr

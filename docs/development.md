@@ -85,7 +85,10 @@ press, such as a sorted table, with a baseline. Those baselines are in
 
 The screenshot at the top of the [README](../README.md) is a baseline too:
 `tests/__screenshots__/overview.spec.ts/`, the top of the readme sample page
-in a 1280×800 window, in light and dark mode. A change to the look updates it
+in a 1280×800 window, in light and dark mode. So is the screenshot under
+each heading in the README's Features section:
+`tests/__screenshots__/features.spec.ts/`, one for each feature, cropped from
+its sample page, in light and dark mode. A change to the look updates them
 with the other baselines.
 
 The browser always renders on Linux in the pinned image, so a baseline made on
@@ -136,6 +139,10 @@ same lines:
   page. `tests/demo.spec.ts` fails until the entry is there.
 - **Tests:** `tests/<feature>.spec.ts`. Import `test` and `expect` from
   `./fixtures`, and open the page with `openSample('<feature>')`.
+- **README screenshot:** a test in `tests/features.spec.ts` that crops the
+  sample page to the feature, in light and dark mode, and a `<picture>` under
+  the feature's heading in the README that shows the two baselines, as the
+  other features have.
 - **Baselines:** run `just test-update-screenshots` to make the new page's
   baselines.
 - **After a rebase that touches baselines:** never pick a side in a conflict
