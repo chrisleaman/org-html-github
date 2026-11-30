@@ -1,0 +1,49 @@
+#+SETUPFILE: ../github.setup
+#+TITLE: Code references
+#+OPTIONS: toc:nil
+
+Saltmarsh is an invented tool that reads tide tables. A link in the text can
+name a labelled line of a block. Point at the link, or move to it with the Tab
+key, and the link and its line light up. Follow the link, and the line stays
+lit.
+
+* Labels kept
+
+Each label stays at the end of its line, and a link shows the label, or its
+own description.
+
+#+begin_src python -n
+def tides(station, days=1):
+    rows = read_table(station)              (ref:read)
+    for row in rows[: days * 4]:            (ref:loop)
+        if row.height > 0:                  (ref:next tide)
+            yield row
+#+end_src
+
+Line [[(read)]] reads the station's table, and [[(loop)][the loop]] takes four
+tides for each day. A label can hold a space, as [[(next tide)]] does.
+
+* Labels removed
+
+With =-r=, the labels are left out of the code, and a link shows the number of
+its line.
+
+#+begin_src sh -n -r
+for day in 1 2; do                                          (ref:days)
+  ./saltmarsh tides --station "North Spit" --days "$day"    (ref:call)
+done
+#+end_src
+
+Line [[(days)]] counts the days, and line [[(call)]] prints the tides for each
+one.
+
+* An example block
+
+Example blocks take labels too.
+
+#+begin_example
+06:12  2.1 m  high water    (ref:high)
+12:30  0.4 m  low water
+#+end_example
+
+The [[(high)][first line]] is a high water.

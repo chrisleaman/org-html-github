@@ -46,6 +46,7 @@ export const pages = [
   { name: 'checkboxes', label: 'Checkboxes', about: 'Org\'s checkboxes as GitHub\'s task lists.' },
   { name: 'code', label: 'Code blocks', about: 'GitHub\'s syntax colours, and a language label and a copy button on each block.' },
   { name: 'code-inline', label: 'Code blocks with inline colours', about: 'a page exported without the htmlize setting that the README asks for. The theme removes the colours that Emacs wrote into it.' },
+  { name: 'coderefs', label: 'Code references', about: 'a link to a labelled line of a block lights that line.' },
   { name: 'sort', label: 'Sorting tables', about: 'a click on a header cell sorts the table, by number, date or text.' },
   { name: 'search', label: 'Searching tables', about: 'a search box above each table with more than 10 rows.' },
   { name: 'filters', label: 'Filtering tables', about: 'a filter for each column of a table with a search box, with number comparisons such as =>100=.' },

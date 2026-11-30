@@ -1,0 +1,16 @@
+/*
+ * Code references (issue #15). While the pointer is over a link to a
+ * labelled line of a block, or the link has keyboard focus, src/js/coderefs.js
+ * puts .code-highlighted on the link and its line, as Org's own script does.
+ * Once the link is followed, its line is the page's target, and stays lit
+ * until another link is followed, as a line does on GitHub after a #L12
+ * link. That part needs no JS.
+ *
+ * The colour is the upstream muted attention background, a pale yellow in
+ * light mode and a translucent amber in dark mode, in place of the yellow
+ * that Org's default style gives .code-highlighted.
+ */
+.markdown-body .code-highlighted,
+.markdown-body .coderef-off:target {
+  background-color: var(--bgColor-attention-muted);
+}

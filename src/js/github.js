@@ -10,3 +10,4 @@ import './sort.js';
 import './search.js';
 import './toc.js';
 import './filters.js';
+import './coderefs.js';
