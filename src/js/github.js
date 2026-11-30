@@ -11,3 +11,4 @@ import './search.js';
 import './toc.js';
 import './filters.js';
 import './coderefs.js';
+import './labels.js';

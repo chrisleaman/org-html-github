@@ -95,6 +95,23 @@
     }
 
     /*
+     * A heading's TODO keyword shows in a ToC as its 16px state icon only
+     * (org-labels.css). In the sidebar the icon hangs in the link's left
+     * padding, centred on the first line of its 14px text on a 21px line, so
+     * that a title that wraps lines up under itself.
+     */
+    .markdown-body > nav[role="doc-toc"]:first-of-type a:has(> :is(span.todo, span.done)) {
+      position: relative;
+      padding-left: 30px;
+    }
+
+    .markdown-body > nav[role="doc-toc"]:first-of-type a > :is(span.todo, span.done) {
+      position: absolute;
+      top: 6.5px;
+      left: 8px;
+    }
+
+    /*
      * The section highlight (decision 8). src/js/toc.js marks the link to the
      * section on screen with aria-current. That link and its parents' links
      * are semibold, and the link itself has the hover background and an

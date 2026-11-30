@@ -3,15 +3,25 @@
 #+TODO: TODO NEXT | DONE CANCELLED
 #+OPTIONS: pri:t p:t
 
-TODO keywords, priorities and tags look like GitHub's rounded labels, and
-timestamps are muted. The footbridge on this page is invented, and so is the
-team that looks after it.
+TODO keywords look like GitHub's Open and Closed badges, priorities and tags
+look like its labels, and timestamps are muted. The footbridge on this page is
+invented, and so is the team that looks after it.
 
 * TODO [#A] Replace the handrail on the north span :safety:steel:
 DEADLINE: <2026-04-03 Fri> SCHEDULED: <2026-03-23 Mon>
 
 The order went in on [2026-03-02 Mon], and the steel arrives on
 <2026-03-20 Fri 09:00>.
+
+** TODO [#B] Measure the posts for the new rail :survey:
+
+The old posts lean by up to 15 mm, so each bracket is cut to fit its post.
+
+*** TODO [#C] Check the bolt holes on post 7 :steel:
+SCHEDULED: <2026-03-18 Wed>
+
+Two of the holes have rusted out of round. If the base plate has room, drill
+new ones beside them.
 
 * NEXT [#B] Repaint the deck markings :paint:
 

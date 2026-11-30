@@ -1,21 +1,130 @@
 /*
- * Labels: TODO keywords, priorities and tags look like GitHub's rounded
- * labels, and timestamps are muted, in CSS only (Routine choices, Q3).
+ * Labels: the TODO keyword, the priority and the tags that ox-html puts in a
+ * headline, and muted timestamps (docs/label-styles-design.md).
  *
- * Each label is a filled pill with the size of GitHub's issue labels: 12px
- * medium text on an 18px line, 7px of padding either side, and a 1px border
- * with fully round ends. GitHub fills a label with a tint of its colour and
- * draws the border in a stronger tint. Here each kind of label names one
- * upstream colour in --org-label, and the fill and border mix it with
+ * The TODO keyword is GitHub's state badge, like the Open and Closed badges
+ * on an issue page: white text and an Octicon on a solid fill (Q1), with the
+ * keyword as typed (Q10). An open keyword (class todo, so NEXT too) is green
+ * with issue-opened, and a done keyword (class done) is purple with
+ * issue-closed. CANCELLED and CANCELED are grey with skip, as GitHub marks an
+ * issue closed as not planned (Q7): ox-html gives each keyword its own word
+ * as a second class, so CSS names these two.
+ *
+ * Each state sets its solid fill (--org-state), its plain colour for the icon
+ * in a table of contents (--org-state-fg) and its icon (--org-state-icon).
+ * The fills are the upstream --borderColor-*-emphasis colours, because
+ * upstream has no --bgColor-*-emphasis. The icon is the badge's ::before box,
+ * painted through a mask, so the badge needs no JS.
+ *
+ * Upstream has no white. GitHub's --fgColor-onEmphasis is white in both
+ * modes, and the lightest upstream colour in dark mode, #f0f6fc, falls under
+ * 4.5:1 contrast on the dark green fill. So the badge's text is the one
+ * literal colour in the Org layer, --org-fgColor-onEmphasis, set on the
+ * content, which tests/colours.spec.ts allows by name. White on a solid fill
+ * looks the same in light and dark mode, so the page still follows the
+ * reader's setting.
+ *
+ * The icons are the 16px issue-opened, issue-closed and skip Octicons from
+ * Octicons 19.43.0. jsDelivr serves dist/github.css on its own, so the legal
+ * comment below carries their notice into it.
+ */
+/*! Label icons from Octicons (c) GitHub Inc., MIT. See LICENSE. */
+.markdown-body {
+  --org-fgColor-onEmphasis: #ffffff;
+}
+
+.markdown-body span.todo {
+  --org-state: var(--borderColor-success-emphasis);
+  --org-state-fg: var(--fgColor-success);
+  --org-state-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z'/><path d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z'/></svg>");
+}
+
+.markdown-body span.done {
+  --org-state: var(--borderColor-done-emphasis);
+  --org-state-fg: var(--fgColor-done);
+  --org-state-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z'/><path d='M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z'/></svg>");
+}
+
+/*
+ * GitHub's grey is --bgColor-neutral-emphasis, which upstream lacks. In light
+ * mode --fgColor-muted is the same colour. In dark mode --fgColor-muted is too
+ * light for white text, so it is mixed with --borderColor-default, which comes
+ * within a few levels of GitHub's own dark grey.
+ */
+.markdown-body :is(span.todo, span.done):is(.CANCELLED, .CANCELED) {
+  --org-state: var(--fgColor-muted);
+  --org-state-fg: var(--fgColor-muted);
+  --org-state-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm9.78-2.22-5.5 5.5a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l5.5-5.5a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z'/></svg>");
+}
+
+@media (prefers-color-scheme: dark) {
+  .markdown-body :is(span.todo, span.done):is(.CANCELLED, .CANCELED) {
+    --org-state: color-mix(in srgb, var(--fgColor-muted), var(--borderColor-default));
+  }
+}
+
+/*
+ * The badge (Q8). In h1 to h3, and anywhere else, it is GitHub's small state
+ * badge: 12px medium text and a 16px icon, 24px tall. Its negative block
+ * margin keeps its box, and the compact badge's below, inside the heading's
+ * line, so that no line grows because of its keyword.
+ * print-color-adjust prints the fill, which a browser leaves out by default,
+ * so that the white text does not vanish on paper.
+ */
+.markdown-body :is(span.todo, span.done) {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  margin-block: -2px;
+  font-size: 12px;
+  font-weight: var(--base-text-weight-medium, 500);
+  line-height: 16px;
+  color: var(--org-fgColor-onEmphasis);
+  white-space: nowrap;
+  vertical-align: middle;
+  background-color: var(--org-state);
+  border-radius: 2em;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.markdown-body :is(span.todo, span.done)::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background-color: currentColor;
+  -webkit-mask: var(--org-state-icon) center / contain no-repeat;
+  mask: var(--org-state-icon) center / contain no-repeat;
+}
+
+/*
+ * In h4 to h6, and Org's h7, it is a compact badge: 12px text on an 18px
+ * line and a 12px icon, the size of the priority and tags beside it. A 24px
+ * badge would make an h6 line, about 17px, some 7px taller.
+ */
+.markdown-body :is(h4, h5, h6, h7) :is(span.todo, span.done) {
+  padding: 1px 7px 1px 5px;
+  line-height: 18px;
+}
+
+.markdown-body :is(h4, h5, h6, h7) :is(span.todo, span.done)::before {
+  width: 12px;
+  height: 12px;
+}
+
+/*
+ * The priority and tags are tinted pills, with the size of GitHub's issue
+ * labels (Q9): 12px medium text on an 18px line, 7px of padding either side,
+ * and a 1px border with fully round ends. GitHub fills a label with a tint of
+ * its colour and draws the border in a stronger tint. Here each label names
+ * one upstream colour in --org-label, and the fill and border mix it with
  * transparent, so they follow light and dark mode. The text is the same
  * colour with a fifth of the text colour mixed in: on its own tint, the
  * colour alone falls under 4.5:1 contrast in light mode.
- *
- * A TODO keyword is green, as GitHub marks an open issue, and a done keyword
- * is purple, as it marks a completed one. ox-html gives a custom keyword the
- * todo or done class by the side of the | it sits on in #+TODO.
  */
-.markdown-body :is(span.todo, span.done, span.priority, span.tag > span) {
+.markdown-body :is(span.priority, span.tag > span) {
   display: inline-block;
   padding: 0 7px;
   font-size: 12px;
@@ -29,20 +138,69 @@
   border-radius: 2em;
 }
 
-.markdown-body span.todo {
-  --org-label: var(--fgColor-success);
-}
-
-.markdown-body span.done {
-  --org-label: var(--fgColor-done);
-}
-
+/*
+ * The priority (Q4). Without JS it shows Org's [A], in yellow whatever its
+ * level, because CSS cannot read its letter. src/js/labels.js adds a class
+ * for the level, such as priority-A, and drops the brackets. Then A or 1 is
+ * red, B or 2 yellow, and C or 3 grey. Any other value is grey too, with no
+ * grade, because the export does not carry a file's #+PRIORITIES range.
+ */
 .markdown-body span.priority {
   --org-label: var(--fgColor-attention);
 }
 
-.markdown-body span.tag > span {
-  --org-label: var(--fgColor-accent);
+.markdown-body span.priority[class*="priority-"] {
+  --org-label: var(--fgColor-muted);
+}
+
+.markdown-body span.priority:is(.priority-A, .priority-1) {
+  --org-label: var(--fgColor-danger);
+}
+
+.markdown-body span.priority:is(.priority-B, .priority-2) {
+  --org-label: var(--fgColor-attention);
+}
+
+/*
+ * Every tag is grey (Q5, Q9). ox-html gives each tag's span a class named
+ * after the tag, so an author colours a tag with one line of their own, put
+ * in through #+HTML_HEAD, such as .tag .safety { --org-label: … }. The
+ * default sits in :where(), which has no specificity, so that line wins.
+ */
+:where(.markdown-body span.tag > span) {
+  --org-label: var(--fgColor-muted);
+}
+
+/*
+ * In a table of contents, sidebar or inline, an entry shows only its state
+ * icon before its title, in the state's plain colour, as GitHub's issue list
+ * does (Q6). The keyword's span shrinks to the 16px icon, and its text is
+ * pushed past the box's edge and clipped there, so that a screen reader
+ * still reads it. The priority and tags are hidden.
+ */
+.markdown-body nav[role="doc-toc"] :is(span.priority, span.tag) {
+  display: none;
+}
+
+.markdown-body nav[role="doc-toc"] :is(span.todo, span.done) {
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  text-indent: 16px;
+  vertical-align: text-bottom;
+  background: none;
+  border-radius: 0;
+}
+
+.markdown-body nav[role="doc-toc"] :is(span.todo, span.done)::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-color: var(--org-state-fg);
 }
 
 /* Timestamps, in the text and in planning lines such as DEADLINE. */

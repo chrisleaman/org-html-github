@@ -26,7 +26,8 @@ Third-party code
 
 dist/github.css bundles the code below, which keeps its own licence.
 
-Octicons (https://github.com/primer/octicons), for the icons of the alerts
+Octicons (https://github.com/primer/octicons), for the icons of the alerts and
+the TODO keywords
 
 MIT License
 
