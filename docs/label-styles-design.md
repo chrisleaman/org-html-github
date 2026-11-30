@@ -238,6 +238,30 @@ The rejected options lost for these reasons:
   says labels are CSS only and look like rounded issue labels. Update its
   Q3 when this change lands.
 
+## Decided while building
+
+The change was built on 2026-11-30. Two facts the interview did not cover
+needed a choice:
+
+- **Upstream has no white.** In dark mode the lightest upstream colour,
+  `--fgColor-default` (`#f0f6fc`), is 4.26:1 on
+  `--borderColor-success-emphasis` (`#238636`), under the 4.5:1 that the
+  badge's 12px text needs. White is 4.64:1. GitHub's own
+  `--fgColor-onEmphasis` is white in both modes, so the Org layer sets
+  `--org-fgColor-onEmphasis: #ffffff` on the content, and
+  `tests/colours.spec.ts` allows that one declaration by name. Darker dark
+  fills with no literal colour were rejected, because the fills would drift
+  from GitHub's.
+- **Upstream has no neutral emphasis grey.** GitHub fills a badge for an
+  issue closed as not planned with `--bgColor-neutral-emphasis`. In light
+  mode `--fgColor-muted` is the same colour, `#59636e`. In dark mode
+  `--fgColor-muted` is too light for white text, so the fill is an even mix
+  of `--fgColor-muted` and `--borderColor-default`, which comes within a few
+  levels of GitHub's `#656c76`.
+
+The JS size fact above was stale by the time of the build: `dist/github.js`
+was 5,011 bytes gzipped before the change and 5,068 after it.
+
 ## Deferred
 
 None.

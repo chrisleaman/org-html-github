@@ -482,9 +482,13 @@ The rejected options lost for these reasons:
     coloured bar. With `html5-fancy`, ox-html exports these as `<div
     class="note">` and so on, and the Org layer styles them in CSS only,
     using the upstream `.markdown-alert` colours.
-  - **Labels.** TODO keywords (`.todo`, `.done`), priorities (`.priority`)
-    and tags (`.tag span`) look like GitHub's rounded issue labels.
-    Timestamps (`.timestamp`) are muted. CSS only.
+  - **Labels.** TODO keywords (`.todo`, `.done`) look like GitHub's state
+    badges, and priorities (`.priority`) and tags (`.tag span`) like its
+    issue labels. Timestamps (`.timestamp`) are muted. The theme's JS grades
+    each priority by its level, and CSS alone stays a readable fallback.
+    [The label styles design](label-styles-design.md) records these choices.
+    It replaced this choice's first answer, rounded labels in CSS only, on
+    2026-11-30.
   - **Code-block chrome.** Each source block gets a language label (from
     its `src-<lang>` class) and a copy button, top right, shown on hover and
     on focus, using the Clipboard API. Small JS.
@@ -493,7 +497,11 @@ The rejected options lost for these reasons:
 - **Q6, light and dark.** The page follows the reader's operating-system
   setting, through the upstream auto file (`github-markdown.css`) as it
   ships. Every Org-layer colour uses upstream CSS variables. There is no
-  toggle.
+  toggle. The one exception is the white text of a state badge,
+  `--org-fgColor-onEmphasis: #ffffff`: upstream has no white, and GitHub's
+  own `--fgColor-onEmphasis` is white in both modes ([label
+  styles](label-styles-design.md)). `tests/colours.spec.ts` allows that
+  declaration by name.
 - **Q7, checkboxes.** The theme's JS turns each Org checkbox into a GitHub
   task-list item. ox-html exports `- [X] item` as `<li class="on"><code>[X]</code>
   item</li>`, with class `off` for an unchecked item and `trans` for a partly
