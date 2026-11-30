@@ -13,7 +13,15 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { open: 'never' }]],
   expect: {
-    toHaveScreenshot: { animations: 'disabled' },
+    // Strict: a pixel whose colour changes at all fails, and no pixel may
+    // differ. Playwright's default threshold, 0.2, passed a 15% tint of any
+    // colour, and --update-snapshots rewrites only the baselines that fail,
+    // so such a change left its baselines stale (#16). The pinned image
+    // renders the same bytes on every machine, so the gate needs no
+    // tolerance. Pixels that Playwright judges anti-aliased, such as the
+    // edges of letters, are still skipped. One screenshot in
+    // tests/code.spec.ts sets a tolerance of its own, and says why.
+    toHaveScreenshot: { animations: 'disabled', threshold: 0 },
   },
   use: {
     browserName: 'chromium',

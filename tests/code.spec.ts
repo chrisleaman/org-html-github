@@ -303,7 +303,12 @@ test.describe('copy button', () => {
       await expect(frame).toHaveScreenshot(`toolbar-${colorScheme}.png`);
       await frame.getByRole('button').click();
       await expect(frame.getByRole('status')).toHaveText('Copied');
-      await expect(frame).toHaveScreenshot(`copied-${colorScheme}.png`);
+      // After a copy, Chromium draws the button's rounded corners one of two
+      // ways from run to run, up to 2 levels apart in a channel, which a
+      // threshold of 0.0043 still flags. 0.01 lets that through and still
+      // fails a 15% tint of the success colours, which any threshold under
+      // 0.05 flags (#16).
+      await expect(frame).toHaveScreenshot(`copied-${colorScheme}.png`, { threshold: 0.01 });
     });
   }
 });
