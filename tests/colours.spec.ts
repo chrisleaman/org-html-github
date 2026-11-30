@@ -25,6 +25,16 @@ const colourFunctions = [
  */
 const neutralKeywords = ['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'currentcolor', 'transparent'];
 
+/**
+ * The one literal colour the Org layer may hold, in exactly this declaration:
+ * the white text of a state badge (org-labels.css). GitHub's own
+ * --fgColor-onEmphasis is white in light and dark mode, but upstream has no
+ * white, and its lightest dark-mode colour falls under 4.5:1 contrast on the
+ * dark green fill. White text on a solid fill looks the same in both modes,
+ * so the page still follows the reader's setting.
+ */
+const allowedLiteral = { property: '--org-fgColor-onEmphasis', value: '#ffffff' };
+
 /** The literal colours in a CSS value, inside a colour function or a variable's fallback too. */
 async function literalColours(page: Page, value: string): Promise<string[]> {
   const { hexes, functions, keywords } = colourCandidates(value);
@@ -41,6 +51,7 @@ async function findLiterals(page: Page, css: string) {
   const found: { where: string; message: string }[] = [];
   for (const rule of await parseRules(page, css)) {
     for (const { property, value } of rule.declarations) {
+      if (property === allowedLiteral.property && value === allowedLiteral.value) continue;
       for (const literal of await literalColours(page, value)) {
         const where = describeRule(rule);
         found.push({ where, message: `${where} { ${property}: ${value} } uses ${literal}` });
@@ -60,6 +71,8 @@ test('the check passes upstream variables and catches literal colours wherever t
     '.a { mask-image: url("data:image/svg+xml,<svg fill=\'#000\' stroke=\'red\'/>"); }',
     '.a { color: var(--fgColor-muted); & .b { color: var(--fgColor-default); } @media (width > 0) { color: var(--fgColor-accent); } }',
     '@property --gap { syntax: "<length>"; inherits: false; initial-value: 4px; }',
+    // The state badge's white, the one literal allowed.
+    '.markdown-body { --org-fgColor-onEmphasis: #ffffff; } .a { color: var(--org-fgColor-onEmphasis); }',
   ];
   for (const css of clean) expect((await findLiterals(page, css)).map(({ message }) => message), css).toEqual([]);
 
@@ -84,6 +97,12 @@ test('the check passes upstream variables and catches literal colours wherever t
     ['.d { & .e { color: var(--fgColor-muted); } outline-color: #00ff00; }', '.d'],
     ['.f { @media (min-width: 1px) { color: blue; } }', '.f'],
     ['.g { .h { border-color: green; } }', ':is(.g) .h'],
+    // The allowance names one declaration exactly: another value, another
+    // variable, or white set straight on a property is still caught.
+    ['.a { --org-fgColor-onEmphasis: #000000; }', '.a'],
+    ['.a { --org-fgColor-onEmphasis: white; }', '.a'],
+    ['.a { --org-fgColor-other: #ffffff; }', '.a'],
+    ['.a { color: #ffffff; }', '.a'],
   ];
   for (const [css, where] of literal) {
     expect((await findLiterals(page, css)).map((found) => found.where), css).toEqual([where]);
