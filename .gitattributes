@@ -7,3 +7,10 @@ src/js/github.js merge=union
 # Shell scripts keep LF line endings in every checkout, Windows included,
 # because bash stops at the CR of a CRLF line.
 *.sh text eol=lf
+
+# The sample pages and the setup file keep LF line endings too, because Emacs
+# writes an export with the line endings of its Org file. A CRLF checkout on
+# Windows would export pages that differ from the ones CI exports on Linux,
+# and a test that looks for a line break in an exported page would fail there.
+*.org text eol=lf
+github.setup text eol=lf
