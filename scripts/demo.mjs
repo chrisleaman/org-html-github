@@ -42,7 +42,7 @@ export const pages = [
   { name: 'readme', label: 'A project README', about: 'text, headings, code blocks, a table, and the table of contents in a sidebar on a wide screen.' },
   { name: 'baseline', label: 'Everything else that Org exports', about: 'figures, tables, listings, blocks, all six levels of headings and footnotes, under a subtitle, an author and a date.' },
   { name: 'alerts', label: 'Alerts', about: 'Org\'s note, tip, important, warning and caution blocks as GitHub\'s alerts.' },
-  { name: 'labels', label: 'Labels', about: 'TODO keywords, priorities and tags as GitHub\'s labels, and muted timestamps.' },
+  { name: 'labels', label: 'Labels', about: 'TODO keywords as GitHub\'s state badges, priorities and tags as its labels, and muted timestamps.' },
   { name: 'checkboxes', label: 'Checkboxes', about: 'Org\'s checkboxes as GitHub\'s task lists.' },
   { name: 'code', label: 'Code blocks', about: 'GitHub\'s syntax colours, and a language label and a copy button on each block.' },
   { name: 'code-inline', label: 'Code blocks with inline colours', about: 'a page exported without the htmlize setting that the README asks for. The theme removes the colours that Emacs wrote into it.' },
