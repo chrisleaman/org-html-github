@@ -576,9 +576,9 @@ The rejected options lost for these reasons:
 - **Q20, regeneration.** The build tracks upstream releases only. It does
   not run `generate-github-markdown-css` against github.com itself.
 - **Q21, CI browsers.** Chromium only, for both screenshots and behaviour
-  tests. Firefox and Safari are checked by hand before each minor or major
-  release, and the README's development section lists those steps (see
-  Risks).
+  tests. Firefox and Safari are not checked, by hand or in CI (see Risks).
+  The maintainer tests in Chrome only, so the hand check of both before
+  each minor or major release was dropped on 2026-11-30.
 - **Q22, where the filters sit.** A Filters button beside the search box
   opens and closes a filter row under the headers. While the row is closed,
   the button shows how many filters are active, for example `Filters (2)`.
@@ -623,8 +623,7 @@ The rejected options lost for these reasons:
     and light and dark mode.
   - **Development:** the tools needed (pnpm, just, Docker), the `just`
     recipes, how tests intercept the jsDelivr prefix, updating screenshots,
-    the manual Firefox and Safari check, and how releases are cut from
-    commit messages.
+    and how releases are cut from commit messages.
 - **The repository layout** that follows from these choices:
 
   ```
@@ -742,10 +741,10 @@ gzipped:
 - **One release reaches every page.** A bad v1 release reaches every `@1`
   page at once. Three things limit the damage: the screenshot and behaviour
   gate, the jsDelivr purge after each release, and a fix release.
-- **Firefox and Safari are not in CI.** The hand-written scrollspy (decision
-  8) and the filters behave differently with scroll events and smooth
-  scrolling in those engines. They are checked only by hand before minor and
-  major releases.
+- **Firefox and Safari are not checked.** The hand-written scrollspy
+  (decision 8) and the filters behave differently with scroll events and
+  smooth scrolling in those engines. Nothing checks them, by hand or in CI,
+  so a bug that shows only there can reach a release.
 - **Silent upstream renames.** An upstream release can rename the CSS
   variables that the Org layer uses, with no error. The screenshot gate is
   the only guard, so its sample pages must use every Org-layer colour.

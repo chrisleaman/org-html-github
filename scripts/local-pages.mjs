@@ -1,6 +1,5 @@
 // Copies the exported sample pages to out/local/, with the theme that
-// `just build` made, so that they open from disk in any browser. The README's
-// Firefox and Safari check opens them there.
+// `just build` made, so that they open from disk in any browser.
 //
 //   node scripts/local-pages.mjs
 //

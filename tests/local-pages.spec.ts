@@ -1,6 +1,5 @@
-// The local copies of the sample pages, which the README's Firefox and Safari
-// check opens from disk (scripts/local-pages.mjs). These tests need no
-// browser.
+// The local copies of the sample pages, which open from disk
+// (scripts/local-pages.mjs). These tests need no browser.
 
 import { expect, test } from '@playwright/test';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
