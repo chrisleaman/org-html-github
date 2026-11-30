@@ -21,6 +21,9 @@
 // so a reader who saw the demo of the release before would otherwise still
 // see that release's look. A file at an exact version has a URL of its own.
 //
+// After the export, each sample page also gets a link back to the index page
+// above its title, which only the demo adds.
+//
 // Before it exports them, the script checks that jsDelivr serves the tag's
 // own setup file, CSS and JS at the range, which shows that the purge took,
 // and the CSS and JS at the exact version, which the pages link. It checks
@@ -170,6 +173,34 @@ export function indexPage({ setupUrl, names, titles = {}, tag }) {
   ].join('\n');
 }
 
+/**
+ * The link back to the index page that the demo puts above each sample
+ * page's title. It is a paragraph, not a <nav>, because the sidebar ToC is
+ * the first <nav> in the content (src/css/org-toc.css). The arrow is hidden
+ * from screen readers, which read the words alone.
+ */
+export const homeLink = '<p class="demo-home"><a href="index.html"><span aria-hidden="true">←</span> All demo pages</a></p>';
+
+const contentStart = /<div id="content"[^>]*>/g;
+
+/**
+ * Returns an exported sample page with homeLink as the first thing in its
+ * content, above the title, where the upstream CSS colours it as a link.
+ * Org has no keyword for a line above the title: its own up and home links
+ * (#+HTML_LINK_HOME) are small and faded, and a page's html-preamble option
+ * would replace the preamble that a sample page shows.
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+export function addHomeLink(html) {
+  const found = html.match(contentStart) ?? [];
+  if (found.length !== 1) {
+    throw new Error(`The page has <div id="content"> ${found.length} times, not once`);
+  }
+  return html.replace(contentStart, (start) => `${start}\n${homeLink}`);
+}
+
 /** The files that a page links or loads by relative path, without any #hash or ?query. */
 function relativeLinks(html) {
   return [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)]
@@ -181,8 +212,8 @@ function relativeLinks(html) {
  * Returns what is wrong with the exported demo in `outdir`, or an empty list.
  * Each page, the index included, must link the theme from `prefix`, which
  * shows that Org fetched and applied the remote setup file. The index must
- * link each sample page, and every file that a page loads by relative path
- * must be in `outdir`.
+ * link each sample page, each sample page must link back to the index, and
+ * every file that a page loads by relative path must be in `outdir`.
  *
  * @param {string} outdir
  * @param {string[]} names The sample pages' names.
@@ -207,6 +238,9 @@ export function demoProblems(outdir, names, prefix) {
   for (const [page, text] of html) {
     if (!text.includes(`href="${prefix}github.css"`) || !text.includes(`src="${prefix}github.js"`)) {
       problems.push(`${page}.html does not link the theme from ${prefix}`);
+    }
+    if (page !== 'index' && !relativeLinks(text).includes('index.html')) {
+      problems.push(`${page}.html does not link back to index.html`);
     }
     for (const file of new Set(relativeLinks(text))) {
       if (!existsSync(path.join(outdir, file))) problems.push(`${page}.html loads ${file}, which is not in the demo`);
@@ -373,15 +407,16 @@ export async function buildDemo({ tag, log = () => {} } = {}) {
 
   await exportOrg('out/demo', ['index', ...names].map((name) => `out/demo-src/${name}.org`), { setupUrl });
 
-  if (linked !== prefix) {
-    for (const page of ['index', ...names]) {
-      const file = path.join(outdir, `${page}.html`);
-      if (!existsSync(file)) continue; // demoProblems() reports it.
-      try {
-        writeFileSync(file, relinkTheme(readFileSync(file, 'utf8'), prefix, linked));
-      } catch (error) {
-        throw new Error(`out/demo/${page}.html: ${error.message}`);
-      }
+  for (const page of ['index', ...names]) {
+    const file = path.join(outdir, `${page}.html`);
+    if (!existsSync(file)) continue; // demoProblems() reports it.
+    try {
+      let html = readFileSync(file, 'utf8');
+      if (linked !== prefix) html = relinkTheme(html, prefix, linked);
+      if (page !== 'index') html = addHomeLink(html);
+      writeFileSync(file, html);
+    } catch (error) {
+      throw new Error(`out/demo/${page}.html: ${error.message}`);
     }
   }
 

@@ -10,8 +10,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import {
-  demoPage, demoProblems, indexPage, pageTitle, pages, releaseChecks, releasePrefix, served, servedProblems,
-  waitUntilServed,
+  addHomeLink, demoPage, demoProblems, homeLink, indexPage, pageTitle, pages, releaseChecks, releasePrefix, served,
+  servedProblems, waitUntilServed,
 } from '../scripts/demo.mjs';
 import { relinkTheme, setupFileUrl } from '../scripts/lib/theme.mjs';
 import { sampleNames, themePrefix } from './fixtures';
@@ -69,6 +69,27 @@ test.describe('a sample page in the demo', () => {
     expect(() => demoPage('#+TITLE: Tides\n', setupUrl)).toThrow('not once');
     expect(() => demoPage(`#+SETUPFILE: ${setupUrl}\n`, setupUrl)).toThrow('not once');
     expect(() => demoPage('#+SETUPFILE: ../github.setup\n#+SETUPFILE: ../github.setup\n', setupUrl)).toThrow('not once');
+  });
+});
+
+test.describe('the link back to the index page', () => {
+  const exported = '<body>\n<div id="content" class="markdown-body">\n<header>\n<h1 class="title">Alerts</h1>\n</header><nav id="table-of-contents" role="doc-toc">';
+
+  test('is the first thing in a sample page\'s content, above the title', () => {
+    expect(addHomeLink(exported)).toBe(exported.replace(
+      '<div id="content" class="markdown-body">\n',
+      `<div id="content" class="markdown-body">\n${homeLink}\n`,
+    ));
+  });
+
+  test('links the index page, and is not a <nav>, which would take the sidebar ToC\'s place', () => {
+    expect(homeLink).toContain('<a href="index.html">');
+    expect(homeLink).not.toMatch(/<nav\b/);
+  });
+
+  test('stops the demo when the page does not have its content once', () => {
+    expect(() => addHomeLink('<body>\n<p>No content</p>')).toThrow('0 times, not once');
+    expect(() => addHomeLink(`${exported}<div id="content">`)).toThrow('2 times, not once');
   });
 });
 
@@ -148,14 +169,14 @@ test.describe('the built demo', () => {
   test('passes when every page links the theme, and every file that a page loads is there', () => {
     write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a> <a href="code.html#org1234567">Code</a>`);
     write('alerts.html', `${linkTheme}<a href="index.html">Home</a> <a href="#top">Top</a> <img src="tide.svg">`);
-    write('code.html', `${linkTheme}<a href="https://example.com/">Elsewhere</a>`);
+    write('code.html', `${linkTheme}${homeLink}<a href="https://example.com/">Elsewhere</a>`);
     write('tide.svg', '<svg/>');
     expect(demoProblems(outdir, ['alerts', 'code'], themePrefix)).toEqual([]);
   });
 
   test('fails when Org left out the setup file, so that a page does not link the theme', () => {
     write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a>`);
-    write('alerts.html', '<p>No theme</p>');
+    write('alerts.html', `<p>No theme</p>${homeLink}`);
     expect(demoProblems(outdir, ['alerts'], themePrefix)).toEqual([
       `alerts.html does not link the theme from ${themePrefix}`,
     ]);
@@ -163,7 +184,7 @@ test.describe('the built demo', () => {
 
   test('fails when a page is missing, the index does not link it, or a page loads a file that is not there', () => {
     write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a>`);
-    write('alerts.html', `${linkTheme}<img src="tide.svg">`);
+    write('alerts.html', `${linkTheme}${homeLink}<img src="tide.svg">`);
     expect(demoProblems(outdir, ['alerts', 'code'], themePrefix)).toEqual([
       'code.html is missing',
       'index.html does not link code.html',
@@ -171,11 +192,19 @@ test.describe('the built demo', () => {
     ]);
   });
 
+  test('fails when a sample page does not link back to the index, which needs no link to itself', () => {
+    write('index.html', `${linkTheme}<a href="alerts.html">Alerts</a>`);
+    write('alerts.html', linkTheme);
+    expect(demoProblems(outdir, ['alerts'], themePrefix)).toEqual([
+      'alerts.html does not link back to index.html',
+    ]);
+  });
+
   test('of a release links the release\'s own CSS and JS, and keeps the setup line that the index shows', () => {
     const exact = releasePrefix(themePrefix, 'v1.4.2');
     const shown = `<pre class="src src-org">#+SETUPFILE: ${setupUrl}\n</pre>`;
     write('index.html', relinkTheme(`${linkTheme}${shown}<a href="alerts.html">Alerts</a>`, themePrefix, exact));
-    write('alerts.html', relinkTheme(linkTheme, themePrefix, exact));
+    write('alerts.html', relinkTheme(`${linkTheme}${homeLink}`, themePrefix, exact));
     expect(readFileSync(path.join(outdir, 'index.html'), 'utf8')).toContain(shown);
     expect(demoProblems(outdir, ['alerts'], exact)).toEqual([]);
     expect(demoProblems(outdir, ['alerts'], themePrefix)).toEqual([

@@ -314,9 +314,12 @@ sample pages name the setup file by relative path.
    demo before a release would still see the release before. A file at an
    exact version has a URL of its own, so the browser fetches it. The index
    still shows the `@1` line, which is the one that users copy.
-5. It checks that each page links the theme on jsDelivr, which shows that Org
-   applied the setup file, and that every file that a page loads is in the
-   folder.
+5. It puts a link back to the index page, "← All demo pages", above each
+   sample page's title. Only the demo adds it, so `homeLink` in the script
+   holds it, not the sample pages.
+6. It checks that each page links the theme on jsDelivr, which shows that Org
+   applied the setup file, that each sample page links back to the index,
+   and that every file that a page loads is in the folder.
 
 `just demo` builds the demo from the sample pages in your checkout, and its
 pages link `@1`. `just demo <tag>`, such as `just demo v1.0.0`, builds the
