@@ -289,7 +289,7 @@ export async function buildDemo({ tag, log = () => {} } = {}) {
       throw new Error([
         `jsDelivr still does not serve ${tag} at ${new URL('..', prefix).href}, after ten minutes:`,
         ...problems,
-        'The README\'s Live demo section says what to do: re-run the release run\'s purge job, which builds and deploys the demo again after it.',
+        'The Live demo section of docs/development.md says what to do: re-run the release run\'s purge job, which builds and deploys the demo again after it.',
       ].join('\n'));
     }
   }

@@ -22,9 +22,9 @@
 # A run by hand builds and deploys the demo of the newest release, and skips
 # the three release jobs, so it never tags, releases or purges.
 #
-# scripts/release.sh holds the git logic. The README's Releases section says
-# how commit messages cut releases, and its Live demo section how the demo is
-# deployed.
+# scripts/release.sh holds the git logic. The Releases section of
+# docs/development.md says how commit messages cut releases, and its Live demo
+# section how the demo is deployed.
 
 name: Release
 

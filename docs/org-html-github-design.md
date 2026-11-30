@@ -634,9 +634,13 @@ The rejected options lost for these reasons:
   - **Features:** the extras, the ToC, tables (sorting, search, filters,
     number comparisons, `filterable` and `plain`), checkboxes, syntax colours,
     and light and dark mode.
-  - **Development:** the tools needed (pnpm, just, Docker), the `just`
-    recipes, how tests intercept the jsDelivr prefix, updating screenshots,
-    and how releases are cut from commit messages.
+  - **Development:** only the basics: the tools needed (pnpm, just, Docker),
+    `just setup` and `just test`, and a link to `docs/development.md`. That
+    file holds the rest: the `just` recipes, how tests intercept the jsDelivr
+    prefix, updating screenshots, and how releases are cut from commit
+    messages.
+  - **A warning alert at the top** says that the repo was built with Claude,
+    because some readers would rather not use software made with AI.
 - **The repository layout** that follows from these choices:
 
   ```
