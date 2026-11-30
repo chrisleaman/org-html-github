@@ -490,6 +490,24 @@ any machine matches in CI. After a change that should alter the look of a
 page, run `just test-update-screenshots`, look at each changed PNG, and commit
 the baselines with the change.
 
+The comparison is strict. `playwright.config.ts` sets Playwright's `threshold`
+to 0 and allows no differing pixel, so a screenshot fails when the colour of
+any pixel changes, even by one level. Only pixels that Playwright judges
+anti-aliased, such as the edges of letters, are skipped. The pinned image
+renders the same pixels on every machine, so the gate needs no tolerance. Playwright's default, 0.2, passed a 15% tint of any colour, and
+`just test-update-screenshots` rewrites only the baselines that fail, so a
+change like that left its baselines stale.
+
+One screenshot has a tolerance of its own: the copy button after a copy, in
+`tests/__screenshots__/code.spec.ts/copied-*.png`. Chromium draws the button's
+rounded corners one of two ways from run to run, so that screenshot allows a
+threshold of 0.01, which still fails a 15% tint of the colours it shows.
+
+A rule whose state no baseline shows cannot fail a screenshot: the copy
+button's failed state and its focus ring, and the Filters button's focus
+ring, for example. The colours that those rules use are on other baselines,
+so a change to an upstream colour still fails.
+
 ### Adding a feature
 
 A feature adds its own files, and one import line in an entry file for each

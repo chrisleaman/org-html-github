@@ -532,7 +532,12 @@ The rejected options lost for these reasons:
   the two cannot drift apart.
 - **Q11, CI checks** on every pull request:
   - **Screenshots.** Each sample page is compared at a desktop width (1280px)
-    and a phone width (390px), in light and dark mode.
+    and a phone width (390px), in light and dark mode. The comparison is
+    strict: Playwright's `threshold` is 0 and no pixel may differ. Its
+    default, 0.2, passed a 15% tint of any colour, and the pinned image
+    renders the same pixels on every machine, so no tolerance is needed.
+    The copy button after a copy is the one exception, at 0.01, because
+    Chromium draws its rounded corners two ways from run to run.
   - **Behaviour tests.** Playwright checks that the ToC highlight follows
     scrolling, that sorting works, that the search box, filters and number
     comparisons work, that the copy button copies, that coderef links
@@ -746,8 +751,11 @@ gzipped:
   smooth scrolling in those engines. Nothing checks them, by hand or in CI,
   so a bug that shows only there can reach a release.
 - **Silent upstream renames.** An upstream release can rename the CSS
-  variables that the Org layer uses, with no error. The screenshot gate is
-  the only guard, so its sample pages must use every Org-layer colour.
+  variables that the Org layer uses, or change their values, with no error.
+  A test fails on a variable that the Org layer names and the upstream CSS
+  no longer defines. A changed value is caught only by the screenshot gate,
+  so its sample pages must use every Org-layer colour, and the comparison
+  must stay strict (Q11).
 - **Upstream releases are rare.** github.com's look can drift ahead of the
   upstream CSS for months.
 - **Org can change its markup.** A future Org release can change ox-html's
