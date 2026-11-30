@@ -285,6 +285,13 @@ test.describe('the preamble, the footer and the up and home links', () => {
     expect(await css(footer.locator('p').first(), 'margin-top')).toBe('0px');
   });
 
+  test('the footer hides Org\'s Validate link, which GitHub has nothing like', async ({ page }) => {
+    const validate = page.locator('#postamble .validation');
+    await expect(validate, 'Org still exports the link').toHaveCount(1);
+    await expect(validate).toBeHidden();
+    await expect(page.locator('#postamble .creator')).toBeVisible();
+  });
+
   test('links in the footer and the up and home links take the text colour', async ({ page }) => {
     for (const container of ['#postamble', '#org-div-home-and-up']) {
       const text = await css(page.locator(container), 'color');

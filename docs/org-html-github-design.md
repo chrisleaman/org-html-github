@@ -533,6 +533,9 @@ The rejected options lost for these reasons:
     stays as typed.
   - `H:6`: headings down to level 6 stay headings.
   - The footer (postamble) is kept, and the Org layer styles it quietly.
+    Its Validate link is hidden, because GitHub has nothing like it. Hiding
+    it in CSS, not in the export, is the one way a theme can: Org reads the
+    link from `org-html-validation-link`, which no keyword or option sets.
 - **Q10, unreleased files in tests.** Tests open the exact HTML that the
   sample pages export to. Playwright answers every request to the theme's
   jsDelivr prefix from local `dist/`, and any other request that leaves the

@@ -80,6 +80,19 @@ table of contents, and keeps `^:{}` and `H:6`:
 
 A file's own `#+HTML_HEAD` lines are added to the theme's lines.
 
+### Footer
+
+The theme keeps Org's footer, small and faded, but hides the Validate link
+that Org puts in it, because GitHub has nothing like it. To show the link
+again, add this line after the `#+SETUPFILE` line:
+
+```org
+#+HTML_HEAD: <style>#postamble .validation { display: block }</style>
+```
+
+To leave the link out of the HTML as well, set `org-html-validation-link` to
+`nil` in your Emacs config.
+
 ## Features
 
 ### Alerts

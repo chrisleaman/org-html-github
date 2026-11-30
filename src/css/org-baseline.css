@@ -216,6 +216,16 @@
   margin: 0;
 }
 
+/*
+ * Org ends the footer with a Validate link to the W3C's validator. GitHub
+ * has nothing like it, so the theme hides it. A page's own #+HTML_HEAD line
+ * comes after the theme's CSS, so it can show the link again (README,
+ * Footer).
+ */
+#postamble .validation {
+  display: none;
+}
+
 #org-div-home-and-up {
   padding-top: 16px;
   text-align: right;
