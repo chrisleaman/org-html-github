@@ -13,8 +13,9 @@ the theme's sample pages, exported with the latest release.
 
 On top of GitHub's look, the theme adds a table of contents in a sidebar that
 highlights the section on screen, tables that sort, a search box and column
-filters on long tables, GitHub's alerts and labels, a copy button on code
-blocks, and task-list checkboxes. Pages follow the reader's light or dark mode.
+filters on long tables, GitHub's alerts, state badges and labels, a copy
+button on code blocks, and task-list checkboxes. Pages follow the reader's
+light or dark mode.
 
 The theme is CSS, JS and Org export settings. The CSS is
 [github-markdown-css](https://github.com/sindresorhus/github-markdown-css), the
@@ -95,9 +96,9 @@ special blocks stay plain.
 
 ### Labels
 
-TODO keywords, priorities and tags look like GitHub's rounded issue labels, in
-the headings and in the table of contents. Each label is filled with a tint of
-its colour, with a border and text in the same colour. Timestamps, such as
+A heading's TODO keyword looks like the Open and Closed badges on a GitHub
+issue: white text and an icon on a solid colour. The priority and tags after it
+are quieter pills, filled with a tint of their colour. Timestamps, such as
 `<2026-03-14 Sat>`, are muted.
 
 ```org
@@ -107,15 +108,40 @@ its colour, with a border and text in the same colour. Timestamps, such as
 * NEXT [#A] Replace the handrail :safety:steel:
 ```
 
-| Org | Label colour |
+| Org | Looks like |
 |:--|:--|
-| `TODO`, and a keyword before the `\|` in `#+TODO`, such as `NEXT` | Green, as GitHub marks an open issue |
-| `DONE`, and a keyword after the `\|`, such as `CANCELLED` | Purple, as GitHub marks a completed issue |
-| A priority, such as `[#A]` | Yellow |
-| Each tag, such as `safety` | Blue |
+| `TODO`, and a keyword before the `\|` in `#+TODO`, such as `NEXT` | A green badge with the open-issue icon |
+| `DONE`, and a keyword after the `\|` | A purple badge with the closed-issue icon |
+| `CANCELLED` or `CANCELED` | A grey badge with the skip icon, as GitHub marks an issue closed as not planned |
+| A priority, such as `[#A]` | Its letter in a pill: red for `A` or `1`, yellow for `B` or `2`, grey for `C`, `3` or any other value |
+| Each tag, such as `safety` | A grey pill |
 
 Org exports priorities only when a file sets `pri:t` in its own `#+OPTIONS`
 line, as in the example.
+
+- **Badge size.** Under a heading of level 1 or 2 (`*` or `**`), the badge is
+  GitHub's small state badge. Deeper headings get a compact badge, the size of
+  a tag, so that no heading line grows taller because of its keyword.
+- **Priorities.** The theme's JS colours each priority by its level and drops
+  Org's brackets. Without JS, a priority shows as `[A]`, in yellow whatever its
+  level. The export does not carry a file's `#+PRIORITIES:` line, so the theme
+  assumes Org's default range, `A` to `C`. In a file with
+  `#+PRIORITIES: A E C`, `D` and `E` are grey.
+- **Table of contents.** An entry shows only its state icon before its title,
+  with no priority or tags. A screen reader still reads the keyword.
+
+To colour a tag, add one line of CSS through `#+HTML_HEAD`. ox-html gives each
+tag a class named after it, and `--org-label` sets the colour of its pill:
+
+```org
+#+HTML_HEAD: <style>.tag .safety { --org-label: var(--fgColor-danger) }</style>
+```
+
+Use one of GitHub's colour variables, such as `--fgColor-danger`,
+`--fgColor-attention`, `--fgColor-success`, `--fgColor-accent` or
+`--fgColor-done`, so that the tag follows light and dark mode. Put the line
+after the `#+SETUPFILE` line or before it: the theme's grey gives way to it
+either way.
 
 ### Code blocks
 
