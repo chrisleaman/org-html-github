@@ -603,7 +603,10 @@ The rejected options lost for these reasons:
   code keeps its own notice: the upstream CSS is MIT, sortable is Unlicense.
 - **Q29, live demo.** The release job also exports the sample pages against
   the released `@1` files and deploys them to GitHub Pages, and the README
-  links the demo.
+  links the demo. The deployed pages link the release's CSS and JS at its
+  exact version, such as `@1.1.0`, not at `@1`, because jsDelivr lets
+  browsers keep an `@1` file for a week, and a returning reader then saw the
+  release before.
 - **Q30, setup file name.** `github.setup`, at the repo root.
 - **Code references (issue #15).** A coderef link calls Org's
   `CodeHighlightOn` and `CodeHighlightOff` from inline handlers, and

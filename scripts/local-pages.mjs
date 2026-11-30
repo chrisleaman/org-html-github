@@ -13,15 +13,13 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root } from './lib/run.mjs';
-import { readThemePrefix } from './lib/theme.mjs';
+import { readThemePrefix, relinkTheme } from './lib/theme.mjs';
 
 const themeFiles = ['github.css', 'github.js'];
 
 /** A page's HTML with each link under the prefix made relative, so that it names a file beside the page. */
 export function localPage(html, prefix) {
-  const local = html.replaceAll(`="${prefix}`, '="');
-  if (local === html) throw new Error(`The page links nothing under ${prefix}`);
-  return local;
+  return relinkTheme(html, prefix, '');
 }
 
 /** Writes the local copy of every exported sample page to `outdir`, and returns the pages' file names. */

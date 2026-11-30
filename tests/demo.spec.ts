@@ -10,9 +10,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import {
-  demoPage, demoProblems, indexPage, pageTitle, pages, served, servedProblems, waitUntilServed,
+  demoPage, demoProblems, indexPage, pageTitle, pages, releaseChecks, releasePrefix, served, servedProblems,
+  waitUntilServed,
 } from '../scripts/demo.mjs';
-import { setupFileUrl } from '../scripts/lib/theme.mjs';
+import { relinkTheme, setupFileUrl } from '../scripts/lib/theme.mjs';
 import { sampleNames, themePrefix } from './fixtures';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -22,6 +23,30 @@ const setupUrl = setupFileUrl(setup);
 test('the setup file\'s own URL is the folder above the theme\'s dist/ folder, read from github.setup', () => {
   expect(setupUrl).toBe('https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1/github.setup');
   expect(themePrefix).toBe(setupUrl.replace(/github\.setup$/, 'dist/'));
+});
+
+test.describe('the theme files of a release', () => {
+  test('are at the release\'s exact version, in place of the range that the setup file links', () => {
+    expect(releasePrefix(themePrefix, 'v1.4.2')).toBe('https://cdn.jsdelivr.net/gh/chrisleaman/org-html-github@1.4.2/dist/');
+  });
+
+  test('stop the demo for a tag that is not a release, or a folder with no version', () => {
+    for (const tag of ['v1.4', '1.4.2', 'main']) {
+      expect(() => releasePrefix(themePrefix, tag), tag).toThrow('is not a release tag');
+    }
+    expect(() => releasePrefix('https://example.com/theme/dist/', 'v1.4.2')).toThrow('has no version before /dist/');
+  });
+
+  test('are checked on jsDelivr at both the range and the exact version, with the setup file at the range', () => {
+    const read = (file: string) => Buffer.from(`${file} of v1.4.2`);
+    expect(releaseChecks(setup, 'v1.4.2', read).map(({ path: file, url, contents }) => [file, url, contents.toString()])).toEqual([
+      ['github.setup', setupUrl, 'github.setup of v1.4.2'],
+      ['dist/github.css', `${themePrefix}github.css`, 'dist/github.css of v1.4.2'],
+      ['dist/github.js', `${themePrefix}github.js`, 'dist/github.js of v1.4.2'],
+      ['dist/github.css', `${releasePrefix(themePrefix, 'v1.4.2')}github.css`, 'dist/github.css of v1.4.2'],
+      ['dist/github.js', `${releasePrefix(themePrefix, 'v1.4.2')}github.js`, 'dist/github.js of v1.4.2'],
+    ]);
+  });
 });
 
 test.describe('a sample page in the demo', () => {
@@ -70,10 +95,17 @@ test.describe('the index page', () => {
     expect(index).toContain('https://github.com/chrisleaman/org-html-github/tree/v1.4.2/samples');
   });
 
+  test('says that a release\'s pages load its CSS and JS at its exact version, and shows the setup line at the range', () => {
+    const index = indexPage({ setupUrl, names: sampleNames, titles, tag: 'v1.4.2' });
+    expect(index).toContain('These pages load the CSS and JS of v1.4.2 itself, at =@1.4.2=');
+    expect(index).toContain(`,#+SETUPFILE: ${setupUrl}\n`);
+  });
+
   test('without a release, links the Org source on main', () => {
     const index = indexPage({ setupUrl, names: sampleNames, titles });
     expect(index).toContain('https://github.com/chrisleaman/org-html-github/tree/main/samples');
     expect(index).not.toContain('/releases/');
+    expect(index).not.toContain('These pages load');
   });
 
   test('lists a page that it has nothing to say about by its title, or by its name, after the others', () => {
@@ -137,6 +169,24 @@ test.describe('the built demo', () => {
       'index.html does not link code.html',
       'alerts.html loads tide.svg, which is not in the demo',
     ]);
+  });
+
+  test('of a release links the release\'s own CSS and JS, and keeps the setup line that the index shows', () => {
+    const exact = releasePrefix(themePrefix, 'v1.4.2');
+    const shown = `<pre class="src src-org">#+SETUPFILE: ${setupUrl}\n</pre>`;
+    write('index.html', relinkTheme(`${linkTheme}${shown}<a href="alerts.html">Alerts</a>`, themePrefix, exact));
+    write('alerts.html', relinkTheme(linkTheme, themePrefix, exact));
+    expect(readFileSync(path.join(outdir, 'index.html'), 'utf8')).toContain(shown);
+    expect(demoProblems(outdir, ['alerts'], exact)).toEqual([]);
+    expect(demoProblems(outdir, ['alerts'], themePrefix)).toEqual([
+      `alerts.html does not link the theme from ${themePrefix}`,
+      `index.html does not link the theme from ${themePrefix}`,
+    ]);
+  });
+
+  test('of a release stops when a page does not link the theme, so cannot be relinked', () => {
+    expect(() => relinkTheme('<p>No theme</p>', themePrefix, releasePrefix(themePrefix, 'v1.4.2')))
+      .toThrow(`The page links nothing under ${themePrefix}`);
   });
 });
 
@@ -229,8 +279,9 @@ test.describe('the check that jsDelivr serves the release', () => {
     const workflow = parse(readFileSync(path.join(root, '.github', 'workflows', 'release.yml'), 'utf8'));
     const jobTimeout = workflow.jobs.demo['timeout-minutes'] * 60_000;
     expect(served.timeout).toBeLessThanOrEqual(15_000);
-    // The three files of a release, checked one after another, after the deadline.
-    expect(served.deadline + 3 * served.timeout).toBeLessThanOrEqual(jobTimeout / 2);
+    // Every file of a release, checked one after another, after the deadline.
+    const checks = releaseChecks(setup, 'v1.4.2', () => Buffer.alloc(0)).length;
+    expect(served.deadline + checks * served.timeout).toBeLessThanOrEqual(jobTimeout / 2);
   });
 
   test('does not wait when jsDelivr serves the release at once', async () => {

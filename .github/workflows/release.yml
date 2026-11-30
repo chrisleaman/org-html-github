@@ -14,8 +14,9 @@
 # Then it deploys the live demo (Routine choices, Q29) in two jobs:
 #
 # - demo exports the release's sample pages with the URL form of the setup
-#   file, so that they load the theme from jsDelivr, as users' pages do. It
-#   can only read the repo.
+#   file, so that they load the theme from jsDelivr, as users' pages do, but
+#   at the release's exact version, which no browser has kept from an older
+#   release. It can only read the repo.
 # - deploy deploys them to GitHub Pages, unless a newer release has come out
 #   since the demo job ran. It alone can deploy.
 #

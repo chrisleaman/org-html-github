@@ -15,9 +15,15 @@
 // jsDelivr too, whatever this checkout's dist/ holds.
 //
 // With --release, the sample pages and the setup file come from the tag,
-// through git, not from the checkout. Before it exports them, the script
-// checks that jsDelivr serves the tag's own setup file, CSS and JS at the
-// range that the pages link, so that the demo shows that release. It checks
+// through git, not from the checkout. After the export, each page links the
+// release's CSS and JS at its exact version, such as @1.1.0, instead of at
+// the range, @1. jsDelivr lets a browser keep a file at a range for a week,
+// so a reader who saw the demo of the release before would otherwise still
+// see that release's look. A file at an exact version has a URL of its own.
+//
+// Before it exports them, the script checks that jsDelivr serves the tag's
+// own setup file, CSS and JS at the range, which shows that the purge took,
+// and the CSS and JS at the exact version, which the pages link. It checks
 // once a minute for up to ten minutes, because jsDelivr can lag behind a
 // release. The release workflow runs it, through `just demo <tag>`, with the
 // newest release on main.
@@ -28,7 +34,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { exportOrg, root } from './lib/run.mjs';
-import { readThemePrefix, setupFileUrl } from './lib/theme.mjs';
+import { readThemePrefix, relinkTheme, setupFileUrl } from './lib/theme.mjs';
 import { errorAnnotation } from './purge.mjs';
 
 const repo = 'https://github.com/chrisleaman/org-html-github';
@@ -76,6 +82,46 @@ export function demoPage(org, setupUrl) {
 }
 
 /**
+ * Returns the jsDelivr folder of release `tag`'s own CSS and JS: `prefix`,
+ * the folder that the setup file links, with its version range, such as @1,
+ * changed to the release's exact version, such as @1.1.0.
+ *
+ * @param {string} prefix A folder that readThemePrefix() returns.
+ * @param {string} tag A release tag, vX.Y.Z.
+ * @returns {string}
+ */
+export function releasePrefix(prefix, tag) {
+  const version = tag.match(/^v(\d+\.\d+\.\d+)$/)?.[1];
+  if (!version) throw new Error(`${tag} is not a release tag, vX.Y.Z`);
+  const range = /@[^/@]+\/dist\/$/;
+  if (!range.test(prefix)) throw new Error(`${prefix} has no version before /dist/`);
+  return prefix.replace(range, `@${version}/dist/`);
+}
+
+/**
+ * Returns the files that jsDelivr must serve, byte for byte as release `tag`
+ * holds them, before the demo of that release is built: the setup file, CSS
+ * and JS at the range that users' pages link, and the CSS and JS at the
+ * release's exact version, which the demo's pages link.
+ *
+ * @param {string} setup The text of the release's setup file.
+ * @param {string} tag
+ * @param {(file: string) => Buffer} read Reads a file of the release.
+ * @returns {{ path: string, url: string, contents: Buffer }[]}
+ */
+export function releaseChecks(setup, tag, read) {
+  const prefix = readThemePrefix(setup);
+  const theme = (folder) => ['github.css', 'github.js'].map((file) => ({
+    path: `dist/${file}`, url: `${folder}${file}`, contents: read(`dist/${file}`),
+  }));
+  return [
+    { path: 'github.setup', url: setupFileUrl(setup), contents: read('github.setup') },
+    ...theme(prefix),
+    ...theme(releasePrefix(prefix, tag)),
+  ];
+}
+
+/**
  * Returns a page's TITLE keyword, or undefined when it has none.
  *
  * @param {string} org
@@ -97,6 +143,10 @@ export function indexPage({ setupUrl, names, titles = {}, tag }) {
   const described = pages.filter((page) => names.includes(page.name));
   const others = names.filter((name) => !pages.some((page) => page.name === name)).sort();
   const release = tag ? `, from release [[${repo}/releases/tag/${tag}][${tag}]]` : '';
+  // The CSS and JS that buildDemo() points the pages at, when it builds a release.
+  const exact = tag
+    ? ['', `Your own pages load the newest release. These pages load the CSS and JS of ${tag} itself, at =@${tag.slice(1)}=, so that a browser that kept an earlier release's files from a past visit shows this release.`]
+    : [];
   return [
     `#+SETUPFILE: ${setupUrl}`,
     '#+TITLE: org-html-github',
@@ -110,6 +160,7 @@ export function indexPage({ setupUrl, names, titles = {}, tag }) {
     '#+begin_src org',
     `,#+SETUPFILE: ${setupUrl}`,
     '#+end_src',
+    ...exact,
     '',
     ...described.map(({ name, label, about }) => `- [[file:${name}.html][${label}]]: ${about}`),
     ...others.map((name) => `- [[file:${name}.html][${titles[name] ?? name}]]`),
@@ -135,7 +186,8 @@ function relativeLinks(html) {
  *
  * @param {string} outdir
  * @param {string[]} names The sample pages' names.
- * @param {string} prefix Where the setup file links the theme from.
+ * @param {string} prefix Where the pages link the theme from: the setup
+ *   file's folder, or for a release, releasePrefix() of it.
  * @returns {string[]}
  */
 export function demoProblems(outdir, names, prefix) {
@@ -278,16 +330,15 @@ export async function buildDemo({ tag, log = () => {} } = {}) {
   const { setup, samples, read } = tag ? releaseFiles(tag) : checkoutFiles();
   const prefix = readThemePrefix(setup);
   const setupUrl = setupFileUrl(setup);
+  // Where the demo's pages link the theme from: the release's own files, or
+  // without a release, the range that the setup file links.
+  const linked = tag ? releasePrefix(prefix, tag) : prefix;
 
   if (tag) {
-    const problems = await waitUntilServed([
-      { path: 'github.setup', url: setupUrl, contents: read('github.setup') },
-      { path: 'dist/github.css', url: `${prefix}github.css`, contents: read('dist/github.css') },
-      { path: 'dist/github.js', url: `${prefix}github.js`, contents: read('dist/github.js') },
-    ], { log });
+    const problems = await waitUntilServed(releaseChecks(setup, tag, read), { log });
     if (problems.length > 0) {
       throw new Error([
-        `jsDelivr still does not serve ${tag} at ${new URL('..', prefix).href}, after ten minutes:`,
+        `jsDelivr still does not serve every file of ${tag}, after ten minutes:`,
         ...problems,
         'The Live demo section of docs/development.md says what to do: re-run the release run\'s purge job, which builds and deploys the demo again after it.',
       ].join('\n'));
@@ -322,7 +373,19 @@ export async function buildDemo({ tag, log = () => {} } = {}) {
 
   await exportOrg('out/demo', ['index', ...names].map((name) => `out/demo-src/${name}.org`), { setupUrl });
 
-  const problems = demoProblems(outdir, names, prefix);
+  if (linked !== prefix) {
+    for (const page of ['index', ...names]) {
+      const file = path.join(outdir, `${page}.html`);
+      if (!existsSync(file)) continue; // demoProblems() reports it.
+      try {
+        writeFileSync(file, relinkTheme(readFileSync(file, 'utf8'), prefix, linked));
+      } catch (error) {
+        throw new Error(`out/demo/${page}.html: ${error.message}`);
+      }
+    }
+  }
+
+  const problems = demoProblems(outdir, names, linked);
   if (problems.length > 0) throw new Error(`The live demo in out/demo/ is not right:\n${problems.join('\n')}`);
   return names;
 }

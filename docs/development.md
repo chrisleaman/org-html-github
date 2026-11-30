@@ -308,13 +308,20 @@ sample pages name the setup file by relative path.
    else.
 3. It writes `index.html`, which says what each page shows. That text is in
    `pages` in the script.
-4. It checks that each page links the theme on jsDelivr, which shows that Org
+4. For a release, it changes each page's links to the theme's CSS and JS
+   from `@1` to the release's exact version, such as `@1.1.0`. jsDelivr
+   tells browsers to keep a file at `@1` for a week, so a reader who saw the
+   demo before a release would still see the release before. A file at an
+   exact version has a URL of its own, so the browser fetches it. The index
+   still shows the `@1` line, which is the one that users copy.
+5. It checks that each page links the theme on jsDelivr, which shows that Org
    applied the setup file, and that every file that a page loads is in the
    folder.
 
-`just demo` builds the demo from the sample pages in your checkout.
-`just demo <tag>`, such as `just demo v1.0.0`, builds the demo of that
-release, exactly as the release workflow does. Run `git fetch --tags` first.
+`just demo` builds the demo from the sample pages in your checkout, and its
+pages link `@1`. `just demo <tag>`, such as `just demo v1.0.0`, builds the
+demo of that release, exactly as the release workflow does. Run
+`git fetch --tags` first.
 
 The release workflow builds and deploys the demo in two jobs, after the
 purge:
@@ -326,9 +333,10 @@ purge:
   `just demo <tag>`, which reads the sample pages from the release's tag, not
   from `main`. First it checks that jsDelivr serves that tag's
   `github.setup`, `dist/github.css` and `dist/github.js` at `@1`, byte for
-  byte. jsDelivr can serve the release before for some minutes after a purge,
-  so the check tries once a minute for ten minutes. After that, the job fails
-  and nothing is deployed.
+  byte, and the CSS and JS at the release's exact version, which the pages
+  link. jsDelivr can serve the release before at `@1` for some minutes after
+  a purge, so the check tries once a minute for ten minutes. After that, the
+  job fails and nothing is deployed.
 - **deploy** first checks that the demo's release is still the newest on
   `main`. If a newer release has come out since the demo job ran, the job
   deploys nothing, passes, and says so in a notice: the newer release's run

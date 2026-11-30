@@ -1,7 +1,8 @@
 // Where github.setup links the theme from, read by the tests, which answer
 // those requests from dist/, by scripts/local-pages.mjs, which points the
 // local copies of the pages at the files beside them, and by the scripts that
-// purge jsDelivr's cache and build the live demo.
+// purge jsDelivr's cache and build the live demo, which points its pages at
+// the release's own files.
 
 /**
  * Returns the jsDelivr folder that a setup file links the theme's CSS and JS
@@ -34,4 +35,19 @@ export function readThemePrefix(setup) {
  */
 export function setupFileUrl(setup) {
   return `${new URL('..', readThemePrefix(setup)).href}github.setup`;
+}
+
+/**
+ * Returns an exported page's HTML with each href and src under the folder
+ * `from` moved to the folder `to`. Throws when the page links nothing under
+ * `from`, because the setup file was then not applied.
+ *
+ * @param {string} html
+ * @param {string} from A folder, such as readThemePrefix() returns.
+ * @param {string} to The folder to link instead, or '' for files beside the page.
+ * @returns {string}
+ */
+export function relinkTheme(html, from, to) {
+  if (!html.includes(`="${from}`)) throw new Error(`The page links nothing under ${from}`);
+  return html.replaceAll(`="${from}`, `="${to}`);
 }
