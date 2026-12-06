@@ -11,7 +11,7 @@
     "sortable-tablesort": "4.1.7"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "esbuild": "0.28.2",
     "yaml": "2.9.1"
   }
